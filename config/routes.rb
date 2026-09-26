@@ -27,11 +27,14 @@ Rails.application.routes.draw do
 
   namespace :repertoire do
     resources :authors, only: [ :index, :create ]
-    resources :musics, only: [ :index, :new, :create ]
+    resources :musics, only: [ :index, :new, :create ] do
+      collection { post :preview }
+    end
 
     scope "musics/:author_slug", as: :music_by_author do
       get ":id", to: "musics#show", as: :show
       get ":id/edit", to: "musics#edit", as: :edit
+      post ":id/preview", to: "musics#preview", as: :preview
       patch ":id", to: "musics#update", as: :update
       put ":id", to: "musics#update"
       delete ":id", to: "musics#destroy", as: :destroy

@@ -102,7 +102,7 @@
           <%= ui.dropdown_divider %>
           <%= ui.dropdown_title "Copiar" %>
 
-          <textarea id="music-raw-content" class="hidden"><%= @music.content_raw %></textarea>
+          <textarea id="music-raw-content" class="hidden"><%= Repertoire::CifraFormatterService.as_text(@content_json) %></textarea>
           <div id="music-html-content" class="hidden"><%= raw Repertoire::CifraFormatterService.as_html(@content_json) %></div>
           <%= ui.dropdown_link "#", data: { 
                       controller: "clipboard", 
@@ -213,16 +213,23 @@
                 </div>
               <% else %>
                 <% section["lines"].each do |line| %>
-                  <div class="flex flex-wrap items-end">
-                    <% line["parts"].each do |part| %>
-                      <div class="<%= cn("inline-flex flex-col", "pr-2": section["type"] == "intro") %>">
-                        <div class="text-accent-foreground font-bold text-sm leading-none h-[1.2em] flex items-end">
-                          <%= part["chord"] if part["chord"].present? %>
-                        </div>
-                        <% if section["type"] != "intro" %>
-                          <div class="text-foreground whitespace-pre"><%= part["lyric"].presence || (part["chord"].present? ? " " : "") %></div>
+                  <div class="whitespace-normal break-normal">
+                    <% if section["type"] == "intro" %>
+                      <% line["parts"].each do |part| %>
+                        <span class="inline-block text-accent-foreground font-bold text-sm mr-2"><%= part["chord"] %></span>
+                      <% end %>
+                    <% else %>
+                      <% Repertoire::WordSafeLine.call(line["parts"]).each do |word| %>
+                        <% if word[:space] %>
+                          <% if word[:chord].present? %>
+                            <span class="inline-flex flex-col align-bottom"><span data-role="space-chord" class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= word[:chord] %></span><span class="whitespace-pre"><%= word[:space] %></span></span>
+                          <% else %>
+                            <%= word[:space] %>
+                          <% end %>
+                        <% else %>
+                          <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom"><span class="inline-flex items-end"><% word[:segments].each do |segment| %><span class="inline-flex flex-col"><span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= segment[:chord] %></span><span class="text-foreground whitespace-pre"><%= segment[:lyric] %></span></span><% end %></span></span>
                         <% end %>
-                      </div>
+                      <% end %>
                     <% end %>
                   </div>
                 <% end %>

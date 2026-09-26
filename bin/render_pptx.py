@@ -29,7 +29,7 @@ import sys
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
 
 
@@ -69,6 +69,23 @@ def apply_case(text, case_setting):
     return text
 
 
+def wrap_at_spaces(line, max_chars):
+    words = line.split()
+    if not words:
+        return [""]
+    result = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}" if current else word
+        if current and len(candidate) >= max_chars:
+            result.append(current)
+            current = word
+        else:
+            current = candidate
+    result.append(current)
+    return result
+
+
 def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
     slide = add_blank_slide(prs, bg_color)
 
@@ -77,7 +94,8 @@ def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
         return  # Blank slide already has the background fill
 
     case_setting = theme.get("case", "normal")
-    lines = [apply_case(str(line), case_setting) for line in lines]
+    max_chars = int(theme.get("max_chars", 28))
+    lines = [wrapped for line in lines for wrapped in wrap_at_spaces(apply_case(str(line), case_setting), max_chars)]
 
     margin = float(theme.get("margins", 0.05))
     aspect_w, aspect_h = theme.get("aspect", [10.0, 7.5])
@@ -88,7 +106,8 @@ def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
 
     textbox = slide.shapes.add_textbox(left, top, width, height)
     tf = textbox.text_frame
-    tf.word_wrap = True
+    tf.word_wrap = False
+    tf.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
     tf.vertical_anchor = v_align
 
     bold = entry.get("type") in theme.get("bold_section_types", [])

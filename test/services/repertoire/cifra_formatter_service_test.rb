@@ -1,6 +1,14 @@
 require "test_helper"
 
 class Repertoire::CifraFormatterServiceTest < ActiveSupport::TestCase
+  test "copy and export lines keep lyric words whole when chords land inside them" do
+    content = Repertoire::ChordproReader.call("[E]Um d[Cmaj7]i[D]a eu saí")
+
+    line = Repertoire::CifraFormatterService.call(content).dig(:sections, 0, :lines, 0)
+
+    assert_equal "Um dia eu saí", line[:lyric_line]
+    assert_includes line[:chord_line], "Cmaj7"
+  end
   test "call aligns chords and lyrics in a section" do
     content_json = [
       {
@@ -59,7 +67,7 @@ class Repertoire::CifraFormatterServiceTest < ActiveSupport::TestCase
           lines: [
             {
               chord_line: "F#m11 B7",
-              lyric_line: "Hi    !"
+              lyric_line: "Hi!"
             }
           ]
         }

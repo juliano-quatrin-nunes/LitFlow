@@ -5,6 +5,7 @@
 #
 #  id                :bigint           not null, primary key
 #  cifra_fingerprint :string
+#  content_format    :string           default("legacy"), not null
 #  content_json      :jsonb
 #  content_raw       :text
 #  original_key      :string
@@ -52,6 +53,14 @@ class Repertoire::Music < ApplicationRecord
 
   before_save :parse_content
 
+  def content_raw
+    raw = super
+    return raw if will_save_change_to_content_raw? || self[:content_json].blank? || self[:content_json].first.with_indifferent_access[:source_format] == "chordpro"
+    return raw unless Array(self[:content_json]).any? { |section| Array(section["lines"]).any? { |line| Array(line["parts"]).any? { |part| part["chord"].present? } } }
+
+    Repertoire::ChordproReader.from_legacy_json(self[:content_json])
+  end
+
   def to_param
     slug
   end
@@ -77,8 +86,7 @@ class Repertoire::Music < ApplicationRecord
     data = super.present? ? super : nil
 
     if data.nil? && content_raw.present?
-      result = Repertoire::MusicParserService.call(content_raw)
-      data = result[:json]
+      data = content_raw.to_s.match?(/\[[A-G][^\]]*\]/) ? Repertoire::ChordproReader.call(content_raw) : Repertoire::MusicParserService.call(content_raw)[:json]
     end
 
     return [] if data.blank?
@@ -98,10 +106,12 @@ class Repertoire::Music < ApplicationRecord
   end
 
   def parse_content
-    return if content_raw.blank?
+    return if self[:content_raw].blank?
 
-    result = Repertoire::MusicParserService.call(content_raw)
-    self.content_raw = result[:raw]
-    self.content_json = result[:json]
+    source = content_raw.to_s
+    self[:content_raw] = source
+    parsed = Repertoire::ChordproReader.call(source)
+    parsed.first[:source_format] = "chordpro" if parsed.any?
+    self.content_json = parsed
   end
 end

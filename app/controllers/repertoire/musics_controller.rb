@@ -35,6 +35,24 @@ module Repertoire
     def edit
     end
 
+    def preview
+      @music = if params[:author_slug].present?
+        author = Author.find_by!(slug: params[:author_slug])
+        author.musics.find_by!(slug: params[:id])
+      else
+        Music.new
+      end
+      @music.assign_attributes(music_params)
+      if params[:pasted_chart].present?
+        draft = Repertoire::SongImportConverter.call(params[:pasted_chart])
+        @music.content_raw = draft[:chordpro]
+        @warnings = draft[:warnings]
+      end
+      @review_mode = true
+      @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
+      render(@music.persisted? ? :edit : :new)
+    end
+
     def create
       @music = Music.new(music_params)
 

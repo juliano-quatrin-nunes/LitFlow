@@ -30,6 +30,15 @@ from docx import Document
 from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
+
+def line_font_size(doc, chords, lyrics):
+    page = doc.sections[-1]
+    available_points = (page.page_width - page.left_margin - page.right_margin) / Pt(1)
+    # Roboto Mono is roughly 0.6 em wide per character. Keep each explicit
+    # chord/lyric line together, shrinking only when it exceeds the page.
+    longest = max(len(chords), len(lyrics), 1)
+    return min(12, available_points / (longest * 0.6))
+
 def render(payload):
     songs = payload.get("songs")
     if songs is None:
@@ -77,6 +86,7 @@ def render(payload):
             for line in section.get("lines", []):
                 chords = line.get("chord_line", "").rstrip()
                 lyrics = line.get("lyric_line", "").rstrip()
+                font_size = line_font_size(doc, chords, lyrics)
                 
                 if chords:
                     p = doc.add_paragraph()
@@ -84,14 +94,14 @@ def render(payload):
                     run = p.add_run(chords)
                     run.bold = True
                     run.font.name = "Roboto Mono"
-                    run.font.size = Pt(12)
+                    run.font.size = Pt(font_size)
                 
                 if lyrics:
                     p = doc.add_paragraph()
                     p.paragraph_format.space_after = Pt(0)
                     run = p.add_run(lyrics)
                     run.font.name = "Roboto Mono"
-                    run.font.size = Pt(12)
+                    run.font.size = Pt(font_size)
                 elif not chords:
                     # Blank line
                     doc.add_paragraph()

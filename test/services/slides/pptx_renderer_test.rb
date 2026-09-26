@@ -137,6 +137,25 @@ class Slides::PptxRendererTest < ActiveSupport::TestCase
     assert_match "Vem Espírito", rendered_text
   end
 
+  test "end-to-end: slide text wraps at spaces and keeps an overlong word whole" do
+    binary = capture_payload_for_render(Slides::Theme::V1.to_h.merge("max_chars" => 10, "case" => "normal"), [
+      { "type" => "verse", "lines" => [ "um dia inteiro", "palavramuitolonga" ] }
+    ])
+
+    require "zip"
+    xml = Zip::InputStream.open(StringIO.new(binary)) do |io|
+      found = nil
+      while (entry = io.get_next_entry)
+        found = io.read.force_encoding("UTF-8") if entry.name.end_with?("slide1.xml")
+      end
+      found
+    end
+    assert_includes xml, ">um dia<"
+    assert_includes xml, ">inteiro<"
+    assert_includes xml, ">palavramuitolonga<"
+    refute_includes xml, ">um dia inteiro<"
+  end
+
   test "end-to-end: python renderer produces a valid PPTX from a blank-bookended setlist payload" do
     payload_slides = [
       { "type" => "blank", "lines" => [] },
