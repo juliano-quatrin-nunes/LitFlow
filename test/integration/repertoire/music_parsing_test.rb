@@ -6,6 +6,7 @@ class Repertoire::MusicIntegrationTest < ActiveSupport::TestCase
     draft = Repertoire::SongImportConverter.call("E                  C#m\nVem e eu mostrarei que o meu caminho")
     music = Repertoire::Music.new(
       title: "Vem e eu mostrarei",
+      original_key: "E",
       author: author,
       original_key: "E",
       content_raw: draft[:chordpro]
