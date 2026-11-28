@@ -70,7 +70,8 @@ class Repertoire::Musics::SlideDecksControllerTest < ActionDispatch::Integration
     assert_response :success
     deck.reload
     assert_includes deck.slides_json.first["lines"].join(" "), "Nova letra"
-    assert_equal Digest::SHA1.hexdigest(new_cifra), deck.slides_generated_from
+    assert_equal Digest::SHA1.hexdigest("[E]Nova letra para regenerar"), deck.slides_generated_from
+    assert_equal new_cifra, @music.reload[:content_raw]
     assert_equal deck.slides_json.map { |s| s["id"] }, deck.slide_sequence
   end
 

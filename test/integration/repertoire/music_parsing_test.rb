@@ -8,7 +8,6 @@ class Repertoire::MusicIntegrationTest < ActiveSupport::TestCase
       title: "Vem e eu mostrarei",
       original_key: "E",
       author: author,
-      original_key: "E",
       content_raw: draft[:chordpro]
     )
 
