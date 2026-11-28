@@ -31,6 +31,19 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_checked_field "Entrada"
     click_button "Revisar cifra"
     assert_field "ChordPro — fonte editável", with: "[D]Cifra revisada\n\n[G]Última linha"
+    page.execute_script(<<~JS)
+      const originalFetch = window.fetch
+      window.fetch = function(...args) {
+        if (String(args[0]).endsWith("/repertoire/musics")) {
+          window.fetch = originalFetch
+          return Promise.resolve(new Response("Indisponível", {status: 503, headers: {"Content-Type": "text/html"}}))
+        }
+        return originalFetch.apply(this, args)
+      }
+    JS
+    click_button "Salvar e revisar slides"
+    assert_text "O envio falhou. Seu rascunho continua aqui"
+    assert_field "ChordPro — fonte editável", with: "[D]Cifra revisada\n\n[G]Última linha"
     click_button "Salvar e revisar slides"
 
     assert_selector "section[aria-label='Revisar slides']:focus"

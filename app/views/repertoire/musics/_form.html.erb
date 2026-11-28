@@ -7,9 +7,9 @@
   <% end %>
 
   <%= form_with model: music, url: url, class: "space-y-6", data: {
-        controller: "song-workspace", turbo: false, song_workspace_initial_value: step,
+        controller: "song-workspace", turbo_frame: "_top", song_workspace_initial_value: step,
         song_workspace_new_value: music.new_record?, song_workspace_preview_value: preview_repertoire_musics_path(format: :json),
-        action: "submit->song-workspace#submit"
+        action: "submit->song-workspace#submit turbo:before-fetch-response->song-workspace#checkResponse turbo:fetch-request-error->song-workspace#saveFailed"
       } do |form| %>
     <%= ui.stepper do %>
       <% ["Dados e cifra", "Revisar cifra", "Revisar slides"].each.with_index(1) do |label, number| %>

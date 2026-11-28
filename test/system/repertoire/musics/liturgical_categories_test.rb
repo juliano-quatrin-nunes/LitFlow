@@ -8,7 +8,12 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
   end
 
   test "assigning liturgical categories to a music" do
-    visit repertoire_music_by_author_path(@music.author, @music)
+    visit new_session_path
+    fill_in "email_address", with: "user@example.com"
+    fill_in "password", with: "password"
+    click_button "Entrar"
+    assert_current_path root_path
+    visit repertoire_music_by_author_show_path(@music.author, @music)
 
     assert_no_text @season.name
     assert_no_text @part.name
@@ -18,10 +23,11 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
 
     assert_text "Editar Categorias"
 
-    check @season.name
-    check @part.name
-
-    click_on "Salvar"
+    within "dialog" do
+      check @season.name
+      check @part.name
+      click_button "Salvar"
+    end
 
     assert_no_selector "dialog", text: "Editar Categorias"
 

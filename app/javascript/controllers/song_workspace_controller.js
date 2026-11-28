@@ -68,6 +68,16 @@ export default class extends Controller {
     }
   }
 
+  checkResponse(event) {
+    if (event.detail.fetchResponse.statusCode >= 500) this.saveFailed(event)
+  }
+
+  saveFailed(event) {
+    event.preventDefault()
+    this.failureTarget.textContent = "O envio falhou. Seu rascunho continua aqui para tentar novamente."
+    this.failureTarget.hidden = false
+  }
+
   submit(event) {
     if (this.step !== 1) return
     event.preventDefault()
