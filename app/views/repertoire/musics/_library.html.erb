@@ -42,6 +42,8 @@
                   method: :get,
                   class: "relative",
                   id: form_id, data: turbo_data.merge(search_target: "form", action: "submit->search#submitted") do |f| %>
+      <%= hidden_field_tag :setlist_id, setlist.id if setlist %>
+      <%= hidden_field_tag :mass_part_id, mass_part.id if mass_part %>
       <%= f.text_field :q,
                       label: false,
                       group_html: { class: "relative" },
@@ -63,7 +65,7 @@
 
   <%= turbo_frame_tag frame_id, target: "_top", class: "contents", data: { search_target: "frame" } do %>
     <div data-search-target="filters" data-action="mousedown->search#keepFilterClick" data-query="<%= current_q %>" class="flex items-center gap-2 flex-wrap">
-      <% current_filters.except(:q).merge(setlist_id: setlist&.id, mass_part_id: mass_part&.id).compact.each do |name, value| %>
+      <% current_filters.except(:q).each do |name, value| %>
         <%= hidden_field_tag name, value, form: form_id, id: nil unless name == :library && value == "all" %>
       <% end %>
       <% if library_authenticated %>
