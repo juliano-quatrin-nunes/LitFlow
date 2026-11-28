@@ -11,8 +11,8 @@
           action: "regenerate-slides#trigger" } %>
     <% if sequence.present? %>
       <div class="space-y-4" data-controller="slide-workspace">
-        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slides_json]", sections.to_json, disabled: true, data: { slide_workspace_target: "sections" } %>
-        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slide_sequence]", sequence.to_json, disabled: true, data: { slide_workspace_target: "sequence" } %>
+        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slides_json]", sections.to_json, disabled: !deck&.will_save_change_to_slides_json?, data: { slide_workspace_target: "sections" } %>
+        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slide_sequence]", sequence.to_json, disabled: !deck&.will_save_change_to_slide_sequence?, data: { slide_workspace_target: "sequence" } %>
         <div class="flex gap-2 overflow-x-auto pb-2" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
         <template data-slide-workspace-target="chip">
           <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-2 has-[[aria-pressed=true]]:bg-muted">

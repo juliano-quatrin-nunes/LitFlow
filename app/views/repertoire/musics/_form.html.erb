@@ -3,7 +3,7 @@
 <div class="mx-auto w-full max-w-5xl space-y-6">
   <%= ui.breadcrumbs do %>
     <%= ui.breadcrumb "Músicas", url: repertoire_musics_path %>
-    <%= ui.breadcrumb music.persisted? ? music.title : "Nova música" %>
+    <%= ui.breadcrumb(music.persisted? ? music.title : "Nova música") %>
   <% end %>
 
   <%= form_with model: music, url: url, class: "space-y-6", data: {

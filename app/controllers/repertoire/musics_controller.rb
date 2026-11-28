@@ -37,7 +37,11 @@ module Repertoire
     end
 
     def preview
-      params[:author_slug].present? ? set_music : @music = Music.new
+      if params[:author_slug].present?
+        set_music
+      else
+        @music = Music.new
+      end
       @music.assign_attributes(music_params.slice(:title, :author_id, :original_key, :content_raw, :youtube_url))
       if params.key?(:pasted_chart) && params[:review_action] != "refresh"
         draft = Repertoire::SongImportConverter.call(params[:pasted_chart])

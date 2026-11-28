@@ -35,7 +35,7 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
 
     assert_selector "section[aria-label='Revisar slides']:focus"
     assert_selector "[aria-label='Ordem de apresentação'] button[aria-pressed]", count: 2
-    click_button "Duplicar Estrofe 1"
+    find("button[aria-label='Duplicar Estrofe 1']").click
     assert_selector "button[aria-label='Remover repetição de Estrofe 1']", count: 1
     find("div[data-index='1'] button[aria-label='Mover Estrofe 1 para a direita']").send_keys(:enter)
     fill_in "Rótulo", with: "Refrão final"

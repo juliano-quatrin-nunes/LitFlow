@@ -37,8 +37,15 @@ export default class extends Controller {
     this.changed(Math.min(index, this.order.length - 1))
   }
 
-  left(event) { const i = this.index(event); this.move(i, i - 1) }
-  right(event) { const i = this.index(event); this.move(i, i + 1) }
+  left(event) {
+    const index = this.index(event)
+    this.move(index, index - 1)
+  }
+
+  right(event) {
+    const index = this.index(event)
+    this.move(index, index + 1)
+  }
 
   move(from, to) {
     if (to < 0 || to >= this.order.length || from === to) return

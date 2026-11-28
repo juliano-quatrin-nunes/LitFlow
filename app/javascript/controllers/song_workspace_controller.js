@@ -7,6 +7,7 @@ export default class extends Controller {
   connect() {
     this.step = this.initialValue
     this.convertedPaste = this.newValue && this.step === 1 ? null : this.pasteTarget.value
+    this.convertedSource = this.sourceTarget.value
     this.show(this.step, this.step > 1)
   }
 
@@ -20,6 +21,8 @@ export default class extends Controller {
   async review() {
     if (!this.detailsValid()) return
     if (this.convertedPaste !== this.pasteTarget.value) {
+      if (this.sourceTarget.value !== this.convertedSource &&
+          !window.confirm("Substituir a cifra revisada pela nova conversão?")) return
       if (!await this.fetchPreview(true)) return
     }
     this.show(2)
@@ -51,6 +54,7 @@ export default class extends Controller {
       if (convert) {
         this.sourceTarget.value = result.source
         this.convertedPaste = pasted
+        this.convertedSource = result.source
         this.warningsTarget.innerHTML = result.warnings
       }
       this.previewTarget.innerHTML = result.preview
