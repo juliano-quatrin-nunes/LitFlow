@@ -7,6 +7,7 @@ class Repertoire::MusicIntegrationTest < ActiveSupport::TestCase
     music = Repertoire::Music.new(
       title: "Vem e eu mostrarei",
       author: author,
+      original_key: "E",
       content_raw: draft[:chordpro]
     )
 

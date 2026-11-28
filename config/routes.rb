@@ -34,7 +34,7 @@ Rails.application.routes.draw do
     scope "musics/:author_slug", as: :music_by_author do
       get ":id", to: "musics#show", as: :show
       get ":id/edit", to: "musics#edit", as: :edit
-      post ":id/preview", to: "musics#preview", as: :preview
+      match ":id/preview", to: "musics#preview", as: :preview, via: [ :post, :patch ]
       patch ":id", to: "musics#update", as: :update
       put ":id", to: "musics#update"
       delete ":id", to: "musics#destroy", as: :destroy

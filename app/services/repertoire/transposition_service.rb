@@ -5,7 +5,7 @@ module Repertoire
 
     FLAT_KEYS = %w[F Bb Eb Ab Db Gb Dm Gm Cm Fm Bbm Ebm].freeze
 
-    CHORD_PARSER_REGEX = /^([A-H][b#]?)(.*?)(?:\/([A-H][b#]?))?$/
+    CHORD_PARSER_REGEX = /^([A-H][b#♭♯]?)(.*?)(?:\/([A-H][b#♭♯]?))?$/
 
     CHROMATIC_KEYS = %w[C Db D Eb E F F# G Ab A Bb B].freeze
 
@@ -99,9 +99,9 @@ module Repertoire
     end
 
     def note_to_semitone(note)
-      index = { "H" => 11, "Hb" => 10, "H#" => 0 }.fetch(note) { CHROMATIC_SCALE_SHARPS.index(note) || CHROMATIC_SCALE_FLATS.index(note) }
-      raise "Invalid note: #{note}" unless index
-      index
+      pitches = { "C" => 0, "D" => 2, "E" => 4, "F" => 5, "G" => 7, "A" => 9, "B" => 11, "H" => 11 }
+      accidental = { "#" => 1, "♯" => 1, "b" => -1, "♭" => -1 }.fetch(note[1], 0)
+      (pitches.fetch(note[0]) + accidental) % 12
     end
 
     def semitone_to_note(semitone)

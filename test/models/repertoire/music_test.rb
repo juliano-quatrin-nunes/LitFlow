@@ -5,7 +5,6 @@
 #
 #  id                :bigint           not null, primary key
 #  cifra_fingerprint :string
-#  content_format    :string           default("legacy"), not null
 #  content_json      :jsonb
 #  content_raw       :text
 #  original_key      :string
@@ -30,7 +29,7 @@ require "test_helper"
 
 class Repertoire::MusicTest < ActiveSupport::TestCase
   test "saving reviewed ChordPro keeps the exact editable source and chord positions" do
-    music = Repertoire::Music.create!(title: "Reviewed song", author: repertoire_authors(:padre_jonas), content_raw: "[E]Um d[Cº]ia")
+    music = Repertoire::Music.create!(title: "Reviewed song", original_key: "E", author: repertoire_authors(:padre_jonas), content_raw: "[E]Um d[Cº]ia")
 
     assert_equal "[E]Um d[Cº]ia", music.reload.content_raw
     assert_equal [ "E", "Cº" ], music.content_json.first["lines"].first["parts"].filter_map { |part| part["chord"] }
@@ -58,7 +57,7 @@ class Repertoire::MusicTest < ActiveSupport::TestCase
   end
 
   test "an unfamiliar reviewed ChordPro marker remains editable exactly as saved" do
-    music = Repertoire::Music.create!(title: "Unfamiliar marker", author: repertoire_authors(:padre_jonas), content_raw: "[Cx]Um dia\n[G]eu saí")
+    music = Repertoire::Music.create!(title: "Unfamiliar marker", original_key: "C", author: repertoire_authors(:padre_jonas), content_raw: "[Cx]Um dia\n[G]eu saí")
 
     assert_equal "[Cx]Um dia\n[G]eu saí", music.reload.content_raw
   end

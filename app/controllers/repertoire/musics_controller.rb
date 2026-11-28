@@ -43,7 +43,7 @@ module Repertoire
         Music.new
       end
       @music.assign_attributes(music_params)
-      if params[:pasted_chart].present?
+      if params[:pasted_chart].present? && params[:review_action] != "refresh"
         draft = Repertoire::SongImportConverter.call(params[:pasted_chart])
         @music.content_raw = draft[:chordpro]
         @warnings = draft[:warnings]
@@ -59,6 +59,8 @@ module Repertoire
       if @music.save
         redirect_to repertoire_music_by_author_edit_path(@music.author, @music), notice: "Música criada com sucesso. Os slides foram gerados a partir da cifra — revise abaixo."
       else
+        @review_mode = true
+        @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
         render :new, status: :unprocessable_entity
       end
     end

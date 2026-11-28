@@ -5,7 +5,6 @@
 #
 #  id                :bigint           not null, primary key
 #  cifra_fingerprint :string
-#  content_format    :string           default("legacy"), not null
 #  content_json      :jsonb
 #  content_raw       :text
 #  original_key      :string
@@ -106,7 +105,7 @@ class Repertoire::Music < ApplicationRecord
   end
 
   def parse_content
-    return if self[:content_raw].blank?
+    return unless will_save_change_to_content_raw?
 
     source = content_raw.to_s
     self[:content_raw] = source

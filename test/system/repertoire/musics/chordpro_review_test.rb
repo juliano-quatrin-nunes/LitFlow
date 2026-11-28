@@ -10,12 +10,16 @@ class Repertoire::ChordproReviewTest < ApplicationSystemTestCase
 
     visit new_repertoire_music_path
     fill_in "Título", with: "Revisão de Am"
+    fill_in "Tom Original", with: "D"
     find("#pasted_chart").set("Am\nUm dia")
     click_button "Convert and review"
 
     assert_selector "[data-role=chordpro-preview]"
     assert_field "repertoire_music_content_raw", with: "[Am]\nUm dia"
     click_button "Treat as lyrics"
+    assert_field "repertoire_music_content_raw", with: "Am\nUm dia"
+
+    click_button "Refresh preview"
     assert_field "repertoire_music_content_raw", with: "Am\nUm dia"
 
     click_button "Criar Música"

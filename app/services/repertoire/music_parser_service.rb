@@ -233,8 +233,8 @@ module Repertoire
           lyric = scanner.scan(/[^\[]+/) || ""
           fragments << { chord: chord, lyric: lyric }
         else
-          lyric = scanner.scan(/[^\[]+/)
-          fragments << { lyric: lyric } if lyric
+          lyric = scanner.scan(/[^\[]+/) || scanner.getch
+          fragments << { lyric: lyric }
         end
       end
 

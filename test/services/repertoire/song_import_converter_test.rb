@@ -36,6 +36,11 @@ class Repertoire::SongImportConverterTest < ActiveSupport::TestCase
     assert_equal 1, draft[:warnings].size
   end
 
+  test "incomplete brackets remain editable as lyrics" do
+    parts = Repertoire::ChordproReader.call("Meu [rascunho").first[:lines].first[:parts]
+    assert_equal "Meu [rascunho", parts.pluck(:lyric).join
+  end
+
   test "pasted ChordPro keeps its exact markers and line breaks" do
     source = "[Verse]\n[E]Um d[Cº]ia\n[A/C#]eu saí"
 

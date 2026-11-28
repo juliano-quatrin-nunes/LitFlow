@@ -29,7 +29,7 @@ module Repertoire
           output << interleave(line, next_line)
           index += 1
         elsif chord_line?(line)
-          output << line.gsub(/(?<!\S)([A-G][^\s|()]*)(?!\S)/) { "[#{$1}]" }
+          output << line.gsub(/\S+/) { |token| token.match?(CHORD) ? "[#{token}]" : token }
         else
           if suspicious_chord_line?(line, next_line)
             warnings << { line: output.length + 1, text: line, message: "Confira a notação desta linha.", can_treat_as_lyrics: false }
