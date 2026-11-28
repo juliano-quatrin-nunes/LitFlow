@@ -39,7 +39,7 @@ class Repertoire::Musics::SlideDecksController < ApplicationController
     sequence = Slides::Extractor.default_sequence(slides)
     generated_from = source_raw.present? ? Digest::SHA1.hexdigest(source_raw) : nil
 
-    @music.slide_deck.update!(
+    (@music.slide_deck || @music.build_slide_deck).update!(
       slides_json: slides,
       slide_sequence: sequence,
       slides_generated_from: generated_from

@@ -14,7 +14,7 @@ class Repertoire::Musics::LiturgicalCategoriesController < ApplicationController
             turbo_stream.replace("music_header_tags", partial: "repertoire/musics/liturgical_tags", locals: { music: @music })
           ]
         end
-        format.html { redirect_to repertoire_music_by_author_path(@music.author, @music), notice: "Categorias atualizadas com sucesso." }
+        format.html { redirect_to repertoire_music_by_author_show_path(@music.author, @music), notice: "Categorias atualizadas com sucesso." }
       end
     else
       render :edit, status: :unprocessable_entity

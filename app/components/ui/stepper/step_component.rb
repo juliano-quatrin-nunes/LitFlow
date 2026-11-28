@@ -13,7 +13,7 @@ class Ui::Stepper::StepComponent < ApplicationComponent
   end
 
   erb_template <<~ERB
-    <li class="<%= item_classes %>">
+    <%= tag.li(class: item_classes, aria: { current: ("step" if @status == :current) }) do %>
       <% if @url && @status != :pending %>
         <a href="<%= @url %>" class="stepper__link">
           <%= render_indicator %>
@@ -23,7 +23,7 @@ class Ui::Stepper::StepComponent < ApplicationComponent
         <%= render_indicator %>
         <%= render_content %>
       <% end %>
-    </li>
+    <% end %>
   ERB
 
   private

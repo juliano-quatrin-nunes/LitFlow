@@ -33,33 +33,38 @@ module Repertoire
     end
 
     def edit
+      @step = params[:step] == "3" ? 3 : 1
     end
 
     def preview
-      @music = if params[:author_slug].present?
-        author = Author.find_by!(slug: params[:author_slug])
-        author.musics.find_by!(slug: params[:id])
-      else
-        Music.new
-      end
-      @music.assign_attributes(music_params)
-      if params[:pasted_chart].present? && params[:review_action] != "refresh"
+      params[:author_slug].present? ? set_music : @music = Music.new
+      @music.assign_attributes(music_params.slice(:title, :author_id, :original_key, :content_raw, :youtube_url))
+      if params.key?(:pasted_chart) && params[:review_action] != "refresh"
         draft = Repertoire::SongImportConverter.call(params[:pasted_chart])
         @music.content_raw = draft[:chordpro]
         @warnings = draft[:warnings]
       end
-      @review_mode = true
       @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
-      render(@music.persisted? ? :edit : :new)
+      @step = 2
+
+      respond_to do |format|
+        format.html { render(@music.persisted? ? :edit : :new) }
+        format.json do
+          render json: {
+            source: @music.content_raw.to_s,
+            preview: render_to_string(partial: "review_preview", formats: [ :html ]),
+            warnings: render_to_string(partial: "import_warnings", formats: [ :html ])
+          }
+        end
+      end
     end
 
     def create
       @music = Music.new(music_params)
-
-      if @music.save
-        redirect_to repertoire_music_by_author_edit_path(@music.author, @music), notice: "Música criada com sucesso. Os slides foram gerados a partir da cifra — revise abaixo."
+      if @music.save(context: :workspace_create)
+        redirect_to repertoire_music_by_author_edit_path(@music.author, @music, step: 3), notice: "Música criada."
       else
-        @review_mode = true
+        @step = 2
         @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
         render :new, status: :unprocessable_entity
       end
@@ -67,8 +72,14 @@ module Repertoire
 
     def update
       if @music.update(music_params)
-        redirect_to repertoire_music_by_author_show_path(@music.author, @music), notice: "Música atualizada com sucesso."
+        if params[:next_step] == "slides"
+          redirect_to repertoire_music_by_author_edit_path(@music.author, @music, step: 3)
+        else
+          redirect_to repertoire_music_by_author_show_path(@music.author, @music), notice: "Música atualizada com sucesso."
+        end
       else
+        @step = params[:next_step] == "slides" ? 2 : 3
+        @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
         render :edit, status: :unprocessable_entity
       end
     end
@@ -81,13 +92,14 @@ module Repertoire
     private
 
     def set_music
-      author = Author.find_by!(slug: params[:author_slug])
-      @music = author.musics.find_by!(slug: params[:id])
+      @route_author = Author.find_by!(slug: params[:author_slug])
+      @music = @route_author.musics.find_by!(slug: params[:id])
     end
 
     def music_params
       params.require(:repertoire_music).permit(
         :title, :author_id, :original_key, :content_raw, :youtube_url,
+        mass_part_ids: [], liturgical_season_ids: [],
         slide_deck_attributes: [ :id, :slides_json, :slide_sequence ]
       )
     end

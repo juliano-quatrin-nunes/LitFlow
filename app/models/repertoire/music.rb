@@ -47,6 +47,10 @@ class Repertoire::Music < ApplicationRecord
   validates :title, presence: true
   validates :slug, presence: true, uniqueness: { scope: :author_id }
 
+  validates :mass_parts, presence: { message: "Escolha ao menos um momento da missa." }, on: :workspace_create
+  validates :liturgical_seasons, presence: { message: "Escolha ao menos um tempo litúrgico." }, on: :workspace_create
+  validate :general_season_is_exclusive
+
   before_validation :generate_slug, if: -> { title.present? && slug.blank? }
   before_validation :ensure_author, if: -> { author.blank? }
 
@@ -95,6 +99,13 @@ class Repertoire::Music < ApplicationRecord
   end
 
   private
+
+  def general_season_is_exclusive
+    seasons = liturgical_seasons.to_a
+    if seasons.many? && seasons.any? { |season| season.slug == "geral" }
+      errors.add(:liturgical_seasons, "Escolha Geral ou tempos específicos.")
+    end
+  end
 
   def generate_slug
     self.slug = title.parameterize
