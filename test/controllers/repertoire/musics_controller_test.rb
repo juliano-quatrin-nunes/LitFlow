@@ -21,6 +21,49 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     assert_select "span", text: "G" # The current key in KeyMutator
   end
 
+  test "invalid original keys keep the submitted song in the form" do
+    sign_in_as users(:user)
+    get new_repertoire_music_url
+    assert_select "input[name='repertoire_music[original_key]'][required]"
+
+    [ nil, "", "   ", "Z" ].each do |key|
+      assert_no_difference "Repertoire::Music.count" do
+        post repertoire_musics_url, params: {
+          repertoire_music: { title: "Canto novo", content_raw: "[D]Aleluia", original_key: key }
+        }
+      end
+      assert_response :unprocessable_entity
+      assert_select "#error_explanation li", text: /Tom original/
+      assert_select "input[name='repertoire_music[title]'][value='Canto novo']"
+      assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[D\]Aleluia/
+    end
+  end
+
+  test "a legacy song without a key shows its original chords until corrected" do
+    music = repertoire_musics(:one)
+    music.update_column(:original_key, nil)
+
+    get repertoire_music_by_author_url(music.author, music, key: "G")
+    assert_response :success
+    assert_select ".text-accent-foreground", text: "E"
+    assert_select "[data-controller=key-mutator]", count: 0
+
+    sign_in_as users(:user)
+    get repertoire_music_by_author_url(music.author, music)
+    assert_select "a[href=?]", repertoire_music_by_author_edit_path(music.author, music), text: "Informar tom"
+
+    patch repertoire_music_by_author_update_url(music.author, music), params: { repertoire_music: { original_key: "E" } }
+    follow_redirect!
+    assert_select "[data-controller=key-mutator]"
+  end
+
+  test "an unsupported requested key falls back to the original music" do
+    music = repertoire_musics(:one)
+    get repertoire_music_by_author_url(music.author, music, key: "H")
+    assert_response :success
+    assert_select "[data-controller=key-mutator] span", text: "E"
+  end
+
   test "should filter music by season" do
     music = repertoire_musics(:one)
     season = repertoire_liturgical_seasons(:one)
@@ -155,6 +198,10 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     music = Repertoire::Music.find_by!(title: "Música Nova com Slides")
     assert_redirected_to repertoire_music_by_author_edit_path(music.author, music)
+
+    get repertoire_music_by_author_url(music.author, music)
+    assert_response :success
+    assert_select "[data-controller=key-mutator] span", text: "E"
   end
 
   test "edit page renders the slide editor inline when slide_deck has slides" do

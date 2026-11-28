@@ -29,7 +29,7 @@ require "test_helper"
 
 class Repertoire::MusicTest < ActiveSupport::TestCase
   test "should not save music without title" do
-    music = Repertoire::Music.new(author: repertoire_authors(:padre_jonas))
+    music = Repertoire::Music.new(author: repertoire_authors(:padre_jonas), original_key: "E")
     assert_not music.save, "Saved the music without a title"
   end
 

@@ -3,6 +3,8 @@ module Repertoire
     CHROMATIC_SCALE_SHARPS = %w[C C# D D# E F F# G G# A A# B].freeze
     CHROMATIC_SCALE_FLATS  = %w[C Db D Eb E F Gb G Ab A Bb B].freeze
 
+    SUPPORTED_KEYS = (CHROMATIC_SCALE_SHARPS | CHROMATIC_SCALE_FLATS).flat_map { |note| [ note, "#{note}m" ] }.freeze
+
     FLAT_KEYS = %w[F Bb Eb Ab Db Gb Dm Gm Cm Fm Bbm Ebm].freeze
 
     CHORD_PARSER_REGEX = /^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/

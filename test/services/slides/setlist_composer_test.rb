@@ -10,6 +10,7 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
     musics = 3.times.map do |i|
       Repertoire::Music.create!(
         title: "Item #{i + 1}",
+        original_key: "E",
         author: repertoire_authors(:padre_jonas),
         content_raw: "[E]linha #{i + 1}"
       ).tap do |m|
@@ -37,6 +38,7 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
   test "1-item setlist emits exactly 2 blank slides bracketing the single item" do
     music = Repertoire::Music.create!(
       title: "Solo",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "[E]única"
     )
@@ -57,6 +59,7 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
   test "orphaned sequence ids inside an item override are silently skipped" do
     music = Repertoire::Music.create!(
       title: "Órfã",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "[E]linha"
     )
@@ -78,6 +81,7 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
   test "respects effective_slides_json and effective_slide_sequence overrides" do
     music = Repertoire::Music.create!(
       title: "Custom",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "[E]original"
     )
