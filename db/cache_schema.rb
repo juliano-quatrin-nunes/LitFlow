@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_25_113524) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -109,9 +109,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_25_113524) do
     t.string "title"
     t.datetime "updated_at", null: false
     t.string "youtube_url"
+    t.index ["author_id", "slug"], name: "index_repertoire_musics_on_author_id_and_slug", unique: true
     t.index ["author_id"], name: "index_repertoire_musics_on_author_id"
     t.index ["cifra_fingerprint"], name: "index_repertoire_musics_on_cifra_fingerprint"
-    t.index ["slug"], name: "index_repertoire_musics_on_slug", unique: true
   end
 
   create_table "saved_musics", force: :cascade do |t|
