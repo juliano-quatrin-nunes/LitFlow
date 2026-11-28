@@ -61,10 +61,12 @@ class Repertoire::Music < ApplicationRecord
 
   def content_raw
     raw = super
-    return raw if will_save_change_to_content_raw? || self[:content_json].blank? || self[:content_json].first.with_indifferent_access[:source_format] == "chordpro"
-    return raw unless Array(self[:content_json]).any? { |section| Array(section["lines"]).any? { |line| Array(line["parts"]).any? { |part| part["chord"].present? } } }
+    return raw if raw.blank? || new_record? || will_save_change_to_content_raw?
 
-    Repertoire::ChordproReader.from_legacy_json(self[:content_json])
+    sections = self[:content_json].presence || Repertoire::MusicParserService.call(raw)[:json]
+    return raw if sections.empty? || sections.first.with_indifferent_access[:source_format] == "chordpro"
+
+    Repertoire::ChordproReader.from_legacy_json(sections)
   end
 
   def to_param

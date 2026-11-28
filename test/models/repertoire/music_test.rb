@@ -56,6 +56,14 @@ class Repertoire::MusicTest < ActiveSupport::TestCase
     assert_equal legacy_json.map(&:with_indifferent_access), music.content_json
   end
 
+  test "a legacy chart with only raw text opens with its existing chord positions" do
+    music = repertoire_musics(:one)
+    music.update_columns(content_raw: "C   G\nUma voz", content_json: nil)
+    assert_equal "[C]Uma [G]voz", music.reload.content_raw
+    music.update!(title: "Outro título")
+    assert_equal "C   G\nUma voz", music.reload[:content_raw]
+  end
+
   test "an unfamiliar reviewed ChordPro marker remains editable exactly as saved" do
     music = Repertoire::Music.create!(title: "Unfamiliar marker", original_key: "C", author: repertoire_authors(:padre_jonas), content_raw: "[Cx]Um dia\n[G]eu saí")
 
