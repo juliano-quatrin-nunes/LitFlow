@@ -4,6 +4,7 @@ class GenerateMusicPptxJobTest < ActiveJob::TestCase
   setup do
     @music = Repertoire::Music.create!(
       title: "Job Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "[Estrofe 1]\nlinha um"
     )

@@ -19,7 +19,7 @@
 #
 #  index_repertoire_musics_on_author_id          (author_id)
 #  index_repertoire_musics_on_cifra_fingerprint  (cifra_fingerprint)
-#  index_repertoire_musics_on_slug               (slug) UNIQUE
+#  index_repertoire_musics_on_author_id_and_slug  (author_id,slug) UNIQUE
 #
 # Foreign Keys
 #
@@ -44,7 +44,10 @@ class Repertoire::Music < ApplicationRecord
   has_one_attached :cifra_pdf
   has_one_attached :cifra_docx
 
+  normalizes :original_key, with: ->(key) { key.strip }
+
   validates :title, presence: true
+  validates :original_key, presence: true, inclusion: { in: Repertoire::TranspositionService::SUPPORTED_KEYS, allow_blank: true }
   validates :slug, presence: true, uniqueness: { scope: :author_id }
 
   validates :mass_parts, presence: { message: "Escolha ao menos um momento da missa." }, on: :workspace_create

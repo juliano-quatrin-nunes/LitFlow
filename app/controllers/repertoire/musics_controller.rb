@@ -20,8 +20,11 @@ module Repertoire
         @context_setlist_item = @context_setlist&.items&.find_by(item: @music)
       end
 
-      @current_key = params[:key] || @context_setlist_item&.key || @saved_music&.preferred_key || @music.original_key
-      @content_json = if @current_key != @music.original_key
+      if TranspositionService::SUPPORTED_KEYS.include?(@music.original_key)
+        @current_key = [ params[:key], @context_setlist_item&.key, @saved_music&.preferred_key, @music.original_key ]
+          .find { |key| TranspositionService::SUPPORTED_KEYS.include?(key) }
+      end
+      @content_json = if @current_key && @current_key != @music.original_key
         Repertoire::TranspositionService.call(@music.content_json, @music.original_key, @current_key)
       else
         @music.content_json
@@ -65,7 +68,7 @@ module Repertoire
 
     def create
       @music = Music.new(music_params)
-      if @music.save(context: :workspace_create)
+      if save_new_music
         redirect_to repertoire_music_by_author_edit_path(@music.author, @music, step: 3), notice: "Música criada."
       else
         @step = 2
@@ -94,6 +97,19 @@ module Repertoire
     end
 
     private
+
+    def save_new_music
+      @music.save(context: :workspace_create)
+    rescue ActiveRecord::RecordNotUnique => error
+      cause = error.cause
+      raise unless cause.is_a?(PG::UniqueViolation) &&
+        cause.result.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME) == "index_repertoire_musics_on_author_id_and_slug"
+
+      # before_save parses the chart. Rebuild from the submission to keep the exact draft.
+      @music = Music.new(music_params)
+      @music.errors.add(:base, "Já existe uma música com este título para este autor.")
+      false
+    end
 
     def set_music
       @route_author = Author.find_by!(slug: params[:author_slug])

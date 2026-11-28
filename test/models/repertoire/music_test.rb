@@ -19,7 +19,7 @@
 #
 #  index_repertoire_musics_on_author_id          (author_id)
 #  index_repertoire_musics_on_cifra_fingerprint  (cifra_fingerprint)
-#  index_repertoire_musics_on_slug               (slug) UNIQUE
+#  index_repertoire_musics_on_author_id_and_slug  (author_id,slug) UNIQUE
 #
 # Foreign Keys
 #
@@ -62,7 +62,7 @@ class Repertoire::MusicTest < ActiveSupport::TestCase
     assert_equal "[Cx]Um dia\n[G]eu saí", music.reload.content_raw
   end
   test "should not save music without title" do
-    music = Repertoire::Music.new(author: repertoire_authors(:padre_jonas))
+    music = Repertoire::Music.new(author: repertoire_authors(:padre_jonas), original_key: "E")
     assert_not music.save, "Saved the music without a title"
   end
 

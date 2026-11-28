@@ -67,7 +67,7 @@ class SetlistItemTest < ActiveSupport::TestCase
   end
 
   test "destroying the underlying Music cascades and removes its setlist_items" do
-    music = Repertoire::Music.create!(title: "Cascade Probe", author: repertoire_authors(:padre_jonas), content_raw: "[E]x")
+    music = Repertoire::Music.create!(title: "Cascade Probe", original_key: "E", author: repertoire_authors(:padre_jonas), content_raw: "[E]x")
     item = @setlist.items.create!(item: music)
 
     assert_difference("SetlistItem.count", -1) do
