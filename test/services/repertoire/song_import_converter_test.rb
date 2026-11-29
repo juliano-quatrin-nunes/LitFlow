@@ -8,6 +8,21 @@ class Repertoire::SongImportConverterTest < ActiveSupport::TestCase
     assert_empty draft[:warnings]
   end
 
+  test "invisible paste prefixes do not hide chord rows or shift chord positions" do
+    chart = "\uFEFF[Primeira Parte]\r\n\u200B\r\n\u200B  Em/D  A7/C#\r\n\u200BUma voz aqui"
+    draft = Repertoire::SongImportConverter.call(chart)
+
+    assert_equal "[Primeira Parte]\n\nUm[Em/D]a voz [A7/C#]aqui", draft[:chordpro]
+    assert_empty draft[:warnings]
+  end
+
+  test "converts every verse line when only the first chord row has a clean prefix" do
+    chart = "D   A7\n\u200BUma voz\n\u200BEm  A7/C#\n\u200BUma luz\n\u200B[Refrão]\n\u200BG   Gm\n\u200BUma paz"
+
+    assert_equal "[D]Uma [A7]voz\n[Em]Uma [A7/C#]luz\n[Refrão]\n[G]Uma [Gm]paz",
+      Repertoire::SongImportConverter.call(chart)[:chordpro]
+  end
+
   test "flags a lone chord-shaped line for review and lets it remain lyrics" do
     draft = Repertoire::SongImportConverter.call("Am\nUm dia")
 

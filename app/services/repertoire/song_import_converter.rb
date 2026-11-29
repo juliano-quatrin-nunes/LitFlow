@@ -10,7 +10,7 @@ module Repertoire
     end
 
     def initialize(text)
-      @lines = text.to_s.gsub("\r\n", "\n").split("\n", -1)
+      @lines = text.to_s.gsub("\r\n", "\n").gsub(/^[\u200B\uFEFF]+/, "").split("\n", -1)
     end
 
     def call
