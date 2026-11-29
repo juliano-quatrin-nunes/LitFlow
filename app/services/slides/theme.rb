@@ -23,6 +23,7 @@ module Slides
           "text" => TEXT_COLOR,
           "font" => FONT_FAMILY,
           "size" => FONT_SIZE,
+          "max_chars" => MAX_CHARS_PER_LINE,
           "h_align" => H_ALIGN.to_s,
           "v_align" => V_ALIGN.to_s,
           "margins" => MARGINS,

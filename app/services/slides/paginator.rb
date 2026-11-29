@@ -45,7 +45,7 @@ module Slides
     # a visual line accommodates words as long as the running length stays
     # strictly less than @max_chars (so a line of exactly @max_chars chars
     # is treated as overflowing, matching how the renderer wraps).
-    # Words longer than @max_chars are split mid-word at ceil(length/@max_chars).
+    # An overlong word occupies one visual line and must remain whole.
     def visual_lines_for(line)
       text = line.to_s
       return 1 if text.strip.empty?
@@ -55,8 +55,7 @@ module Slides
       text.split(/\s+/).reject(&:empty?).each do |word|
         if word.length >= @max_chars
           lines_count += 1 if current_length > 0
-          lines_count += (word.length.to_f / @max_chars).ceil
-          current_length = 0
+          current_length = word.length
         elsif current_length.zero?
           current_length = word.length
         else

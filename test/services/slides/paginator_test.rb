@@ -7,13 +7,9 @@ class Slides::PaginatorTest < ActiveSupport::TestCase
     assert_equal [ lines ], Slides::Paginator.call(lines)
   end
 
-  test "a single overlong word splits into ceil(length / max_chars) visual lines" do
-    # No word boundaries → must split mid-word, ceil(65/30) = 3 visual lines.
+  test "a single overlong word stays on one visual line" do
     long_word = "x" * 65
-    # 3 such "lines" = 3 × 3 = 9 visual ≤ 10 → one page.
-    assert_equal 1, Slides::Paginator.call([ long_word, long_word, long_word ]).size
-    # 4 such lines = 12 visual → splits balanced (6 + 6).
-    assert_equal 2, Slides::Paginator.call([ long_word, long_word, long_word, long_word ]).size
+    assert_equal 1, Slides::Paginator.call(Array.new(10, long_word)).size
   end
 
   test "word-wrap uses last full-word boundary that strictly fits under max_chars" do
@@ -82,9 +78,8 @@ class Slides::PaginatorTest < ActiveSupport::TestCase
     assert_equal 1, Slides::Paginator.call(lines).size
   end
 
-  test "balanced split honors per-line wrap cost (mid-source-line wraps)" do
-    # 40-char single word → ceil(40/30) = 2 visual lines.
-    long = "x" * 40
+  test "balanced split honors per-line wrap cost at word boundaries" do
+    long = "#{"x" * 20} #{"y" * 20}"
     short = "curta"
     # Total cost: 5*2 + 1 = 11 → 2 pages, target = ceil(11/2) = 6.
     # Greedy: page1 = 3 longs (cost 6), page2 = 2 longs + short (cost 5).

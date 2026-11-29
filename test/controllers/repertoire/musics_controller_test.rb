@@ -1,6 +1,102 @@
 require "test_helper"
 
 class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
+  test "a chord inside a word does not create a wrap point on the musician view" do
+    music = repertoire_musics(:one)
+    music.update!(content_raw: "[E]Um d[C]ia eu saí")
+
+    get repertoire_music_by_author_url(music.author, music)
+
+    assert_response :success
+    assert_select "[data-role=lyric-word][data-lyric=dia].whitespace-nowrap"
+    assert_select "[data-role=lyric-word][data-lyric=Um].whitespace-nowrap"
+  end
+
+  test "a chord placed on whitespace remains visible on the musician view" do
+    music = repertoire_musics(:one)
+    music.update!(content_raw: "[E]Um [C] dia")
+
+    get repertoire_music_by_author_url(music.author, music)
+
+    assert_select "[data-music-view-mode-target=musician] [data-role=space-chord]", text: "C"
+  end
+
+  test "copied chart uses reviewed content with whole lyric words" do
+    sign_in_as users(:user)
+    music = repertoire_musics(:one)
+    music.update!(content_raw: "[Cº]Um d[G/B]ia")
+
+    get repertoire_music_by_author_url(music.author, music)
+
+    assert_select "#music-raw-content", text: /Cº.*G\/B.*Um dia/m
+  end
+  test "convert and review shows an editable ChordPro draft and preview before saving" do
+    sign_in_as users(:user)
+    post preview_repertoire_musics_url, params: {
+      pasted_chart: "Cº     G/B\nUm dia eu saí",
+      repertoire_music: { title: "Draft", author_id: repertoire_authors(:padre_jonas).id }
+    }
+
+    assert_response :success
+    assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[Cº\]Um dia \[G\/B\]eu saí/
+    assert_select "[data-role=chordpro-preview] pre", text: /Um dia eu saí/
+    assert_equal 0, Repertoire::Music.where(title: "Draft").count
+  end
+
+  test "review exposes a treat-as-lyrics action and saving preserves the correction" do
+    sign_in_as users(:user)
+    author = repertoire_authors(:padre_jonas)
+    post preview_repertoire_musics_url, params: {
+      pasted_chart: "Am\nUm dia",
+      repertoire_music: { title: "Ambiguous review", original_key: "D", author_id: author.id }
+    }
+
+    assert_response :success
+    assert_select "[data-role=import-warning] button[data-action='click->chordpro-review#treatAsLyrics']", text: "Treat as lyrics"
+
+    post repertoire_musics_url, params: {
+      repertoire_music: { title: "Ambiguous review", original_key: "D", author_id: author.id, content_raw: "Am\nUm dia" }
+    }
+    music = Repertoire::Music.find_by!(title: "Ambiguous review")
+    get repertoire_music_by_author_edit_url(author, music)
+
+    assert_select "textarea[name='repertoire_music[content_raw]']", text: /Am\nUm dia/
+    assert_equal "Am\nUm dia", music.reload.content_raw
+  end
+
+  test "a validation error keeps reviewed lyrics available to correct and resubmit" do
+    sign_in_as users(:user)
+    post repertoire_musics_path, params: { repertoire_music: { title: "", original_key: "D", content_raw: "[D]Revisada" } }
+
+    assert_response :unprocessable_entity
+    assert_select "textarea[name='repertoire_music[content_raw]']", text: /Revisada/
+    assert_select "[data-role=chordpro-preview]", text: /Revisada/
+  end
+
+  test "refreshing an existing draft previews the edit under the original address" do
+    sign_in_as users(:user)
+    music = repertoire_musics(:one)
+    patch repertoire_music_by_author_preview_path(music.author, music), params: {
+      review_action: "refresh", pasted_chart: "Original",
+      repertoire_music: { content_raw: "[D]Revisada", author_id: repertoire_authors(:unknown_author).id }
+    }
+
+    assert_response :success
+    assert_select "form[action=?]", repertoire_music_by_author_update_path(music.author, music)
+    assert_select "[data-role=chordpro-preview]", text: /Revisada/
+  end
+
+  test "editing an existing song opens its chord positions as ChordPro without changing slides" do
+    sign_in_as users(:user)
+    music = repertoire_musics(:one)
+    original_slides = music.slide_deck.slides_json.deep_dup
+
+    get repertoire_music_by_author_edit_url(music.author, music)
+
+    assert_response :success
+    assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[E\]/
+    assert_equal original_slides, music.slide_deck.reload.slides_json
+  end
   test "should get index" do
     get repertoire_musics_url
     assert_response :success

@@ -1,6 +1,19 @@
 require "test_helper"
 
 class Repertoire::TranspositionServiceTest < ActiveSupport::TestCase
+  test "enharmonic roots and unicode slash bass transpose as notes" do
+    content = Repertoire::ChordproReader.call("[B#ø/E♭]Um [F♯°]dia")
+    parts = Repertoire::TranspositionService.call(content, "C", "D").first[:lines].first[:parts]
+    assert_equal [ "Dø/F", "G#°" ], parts.pluck(:chord)
+  end
+
+  test "transposes a documented H chord while preserving its qualifier" do
+    content = Repertoire::ChordproReader.call("[Hmaj7]Um dia")
+
+    result = Repertoire::TranspositionService.call(content, "C", "D")
+
+    assert_equal "C#maj7", result.first["lines"].first["parts"].first["chord"]
+  end
   setup do
     @sample_json = [
       {

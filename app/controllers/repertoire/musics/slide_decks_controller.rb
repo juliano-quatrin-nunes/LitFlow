@@ -32,8 +32,7 @@ class Repertoire::Musics::SlideDecksController < ApplicationController
     source_json = if source_raw == @music.content_raw
       @music.content_json
     else
-      parsed = Repertoire::MusicParserService.call(source_raw)
-      parsed[:json]
+      Repertoire::ChordproReader.call(source_raw)
     end
 
     slides = Slides::Extractor.call(source_json)

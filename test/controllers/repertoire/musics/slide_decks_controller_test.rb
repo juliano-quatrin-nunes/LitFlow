@@ -1,6 +1,17 @@
 require "test_helper"
 
 class Repertoire::Musics::SlideDecksControllerTest < ActionDispatch::IntegrationTest
+  test "regenerating from reviewed text keeps an ambiguous lyric line as lyrics" do
+    sign_in_as users(:user)
+    music = repertoire_musics(:one)
+
+    post repertoire_music_regenerate_slide_deck_url(music.author, music), params: {
+      repertoire_music: { content_raw: "Am\nUm dia" }
+    }, as: :html
+
+    assert_response :redirect
+    assert_equal [ "Am", "Um dia" ], music.slide_deck.reload.slides_json.first["lines"]
+  end
   setup do
     sign_in_as users(:user)
     @music = repertoire_musics(:one)
@@ -59,7 +70,8 @@ class Repertoire::Musics::SlideDecksControllerTest < ActionDispatch::Integration
     assert_response :success
     deck.reload
     assert_includes deck.slides_json.first["lines"].join(" "), "Nova letra"
-    assert_equal Digest::SHA1.hexdigest(new_cifra), deck.slides_generated_from
+    assert_equal Digest::SHA1.hexdigest("[E]Nova letra para regenerar"), deck.slides_generated_from
+    assert_equal new_cifra, @music.reload[:content_raw]
     assert_equal deck.slides_json.map { |s| s["id"] }, deck.slide_sequence
   end
 

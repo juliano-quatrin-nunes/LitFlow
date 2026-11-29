@@ -28,6 +28,47 @@
 require "test_helper"
 
 class Repertoire::MusicTest < ActiveSupport::TestCase
+  test "saving reviewed ChordPro keeps the exact editable source and chord positions" do
+    music = Repertoire::Music.create!(title: "Reviewed song", original_key: "E", author: repertoire_authors(:padre_jonas), content_raw: "[E]Um d[Cº]ia")
+
+    assert_equal "[E]Um d[Cº]ia", music.reload.content_raw
+    assert_equal [ "E", "Cº" ], music.content_json.first["lines"].first["parts"].filter_map { |part| part["chord"] }
+  end
+
+  test "reviewed chords feed transposition, exports, and generated slides" do
+    music = Repertoire::Music.create!(title: "Output song", author: repertoire_authors(:padre_jonas), original_key: "C", content_raw: "[Cº]Um dia [G/B]eu saí")
+
+    transposed = Repertoire::TranspositionService.call(music.content_json, "C", "D")
+    formatted = Repertoire::CifraFormatterService.call(transposed).dig(:sections, 0, :lines, 0)
+
+    assert_includes formatted[:chord_line], "Dº"
+    assert_includes formatted[:chord_line], "A/C#"
+    assert_equal "Um dia eu saí", formatted[:lyric_line]
+    assert_equal [ "Um dia eu saí" ], music.slide_deck.slides_json.first["lines"]
+  end
+
+  test "existing chart with a section label opens as editable ChordPro without moving its chords" do
+    music = repertoire_musics(:one)
+    legacy_json = Repertoire::ChordproReader.call("[Coro]\n\n[C]Um [G/B]dia")
+    music.update_columns(content_raw: "[Coro]\nC    G/B\nUm dia", content_json: legacy_json)
+
+    assert_equal "[Coro]\n\n[C]Um [G/B]dia", music.reload.content_raw
+    assert_equal legacy_json.map(&:with_indifferent_access), music.content_json
+  end
+
+  test "a legacy chart with only raw text opens with its existing chord positions" do
+    music = repertoire_musics(:one)
+    music.update_columns(content_raw: "C   G\nUma voz", content_json: nil)
+    assert_equal "[C]Uma [G]voz", music.reload.content_raw
+    music.update!(title: "Outro título")
+    assert_equal "C   G\nUma voz", music.reload[:content_raw]
+  end
+
+  test "an unfamiliar reviewed ChordPro marker remains editable exactly as saved" do
+    music = Repertoire::Music.create!(title: "Unfamiliar marker", original_key: "C", author: repertoire_authors(:padre_jonas), content_raw: "[Cx]Um dia\n[G]eu saí")
+
+    assert_equal "[Cx]Um dia\n[G]eu saí", music.reload.content_raw
+  end
   test "should not save music without title" do
     music = Repertoire::Music.new(author: repertoire_authors(:padre_jonas), original_key: "E")
     assert_not music.save, "Saved the music without a title"

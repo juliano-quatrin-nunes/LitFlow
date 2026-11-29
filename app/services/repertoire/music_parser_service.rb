@@ -21,6 +21,10 @@ module Repertoire
       { raw: human_raw, json: json }
     end
 
+    def read_chordpro
+      generate_json(@text)
+    end
+
     private
 
     def parse_to_chordpro(text)
@@ -58,7 +62,7 @@ module Repertoire
       text = line.strip
       if text.match?(/^\[[^\]]+\]$/)
         label_content = text.match(/^\[(.+)\]$/)[1]
-        !is_pure_chord?(label_content)
+        !Repertoire::SongImportConverter::CHORD.match?(label_content)
       elsif text.match?(/^[^:]+:$/)
         label_content = text.match(/^(.+):$/)[1]
         !is_pure_chord?(label_content)
@@ -229,8 +233,8 @@ module Repertoire
           lyric = scanner.scan(/[^\[]+/) || ""
           fragments << { chord: chord, lyric: lyric }
         else
-          lyric = scanner.scan(/[^\[]+/)
-          fragments << { lyric: lyric } if lyric
+          lyric = scanner.scan(/[^\[]+/) || scanner.getch
+          fragments << { lyric: lyric }
         end
       end
 

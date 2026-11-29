@@ -8,8 +8,12 @@ module Repertoire
       new(content_json).as_html
     end
 
+    def self.as_text(content_json)
+      new(content_json).as_text
+    end
+
     def initialize(content_json)
-      @content_json = content_json
+      @content_json = Array(content_json).map(&:with_indifferent_access)
     end
 
     def call
@@ -35,7 +39,7 @@ module Repertoire
       html_sections = @content_json.map do |section|
         if section["type"] == "label"
           label_text = section.dig("lines", 0, "parts", 0, "lyric") || ""
-          "[#{label_text}]"
+          ERB::Util.html_escape("[#{label_text}]")
         else
           format_html_lines(section["lines"] || []).join("\n")
         end
@@ -44,33 +48,23 @@ module Repertoire
       "<pre style=\"font-family: 'Roboto Mono', monospace;\">#{html_sections.join("\n\n")}</pre>"
     end
 
+    def as_text
+      call[:sections].map do |section|
+        if section[:type] == "label"
+          section[:label]
+        else
+          section[:lines].map { |line| [ line[:chord_line].presence, line[:lyric_line].presence ].compact.join("\n") }.join("\n")
+        end
+      end.join("\n\n")
+    end
+
     private
 
     def format_html_lines(lines)
-      lines.map do |line|
-        chord_line = ""
-        lyric_line = ""
-
-        (line["parts"] || []).each do |part|
-          chord = part["chord"] || ""
-          lyric = part["lyric"] || ""
-
-          chord_padded = chord.present? ? "#{chord} " : ""
-          max_len = [ chord_padded.length, lyric.length ].max
-
-          padding_spaces = " " * (max_len - chord_padded.length)
-          if chord.present?
-            chord_line += "<b>#{chord}</b> #{padding_spaces}"
-          else
-            chord_line += " " * max_len
-          end
-
-          lyric_line += lyric.ljust(max_len, " ")
-        end
-
+      format_lines(lines).map do |line|
         result = []
-        result << chord_line.rstrip if chord_line.strip.present? || chord_line.include?("<b>")
-        result << lyric_line.rstrip if lyric_line.strip.present?
+        result << line[:chord_line].gsub(/\S+/) { |chord| "<b>#{ERB::Util.html_escape(chord)}</b>" } if line[:chord_line].present?
+        result << ERB::Util.html_escape(line[:lyric_line]) if line[:lyric_line].present?
         result.join("\n")
       end.reject(&:blank?)
     end
@@ -83,13 +77,11 @@ module Repertoire
         (line["parts"] || []).each do |part|
           chord = part["chord"] || ""
           lyric = part["lyric"] || ""
-
-          # +1 space after chord to separate from next part if needed
-          chord_padded = chord.present? ? "#{chord} " : ""
-          max_len = [ chord_padded.length, lyric.length ].max
-
-          chord_line += chord_padded.ljust(max_len, " ")
-          lyric_line += lyric.ljust(max_len, " ")
+          if chord.present?
+            position = [ lyric_line.length, chord_line.rstrip.length + (chord_line.strip.present? ? 1 : 0) ].max
+            chord_line = chord_line.ljust(position, " ") + chord
+          end
+          lyric_line += lyric
         end
 
         {

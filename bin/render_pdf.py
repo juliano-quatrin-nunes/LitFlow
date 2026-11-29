@@ -79,13 +79,19 @@ def render(payload):
             for line in section.get("lines", []):
                 chords = line.get("chord_line", "").rstrip()
                 lyrics = line.get("lyric_line", "").rstrip()
+                available_width = pdf.w - pdf.l_margin - pdf.r_margin
+                pdf.set_font("RobotoMono", "B", 12)
+                chord_width = pdf.get_string_width(chords) if chords else 0
+                pdf.set_font("RobotoMono", "", 12)
+                lyric_width = pdf.get_string_width(lyrics) if lyrics else 0
+                font_size = 12 * min(1, available_width / max(chord_width, lyric_width, 1))
                 
                 if chords:
-                    pdf.set_font("RobotoMono", "B", 12)
+                    pdf.set_font("RobotoMono", "B", font_size)
                     pdf.cell(0, 6, chords, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 
                 if lyrics:
-                    pdf.set_font("RobotoMono", "", 12)
+                    pdf.set_font("RobotoMono", "", font_size)
                     pdf.cell(0, 6, lyrics, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 elif not chords:
                     # Blank line
