@@ -1,0 +1,42 @@
+<% deck = music.slide_deck %>
+<% sections = deck&.slides_json || [] %>
+<% sequence = deck&.slide_sequence || [] %>
+<turbo-frame id="slide_deck_editor">
+  <%= ui.card class: "space-y-4 p-4 md:p-6" do %>
+    <% if deck&.slides_generated_from.present? && deck.slides_generated_from != Digest::SHA1.hexdigest(music.content_raw.to_s) %>
+      <p data-role="cifra-changed-banner" class="text-sm">A cifra mudou desde a última geração dos slides.</p>
+    <% end %>
+    <%= ui.btn "Regenerar slides", variant: :outline, data: {
+          controller: "regenerate-slides", regenerate_slides_url_value: repertoire_music_regenerate_slide_deck_path(@route_author || music.author, music),
+          action: "regenerate-slides#trigger" } %>
+    <% if sequence.present? %>
+      <div class="space-y-4" data-controller="slide-workspace">
+        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slides_json]", sections.to_json, disabled: !deck&.will_save_change_to_slides_json?, data: { slide_workspace_target: "sections" } %>
+        <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slide_sequence]", sequence.to_json, disabled: !deck&.will_save_change_to_slide_sequence?, data: { slide_workspace_target: "sequence" } %>
+        <div class="flex gap-2 overflow-x-auto pb-2" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
+        <template data-slide-workspace-target="chip">
+          <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-2 has-[[aria-pressed=true]]:bg-muted">
+            <span class="handle cursor-grab" aria-hidden="true">⠿</span>
+            <button type="button" data-action="slide-workspace#select" class="rounded px-2 py-1 text-sm font-medium"></button>
+            <button type="button" data-action="slide-workspace#duplicate" class="rounded p-1"><%= ui.icon "copy", class: "size-4" %></button>
+            <button type="button" data-action="slide-workspace#remove" class="rounded p-1">×</button>
+            <button type="button" data-action="slide-workspace#left" class="rounded p-1">←</button>
+            <button type="button" data-action="slide-workspace#right" class="rounded p-1">→</button>
+          </div>
+        </template>
+        <div class="grid items-start gap-4 md:grid-cols-2">
+          <div class="grid gap-3">
+            <label>Rótulo<input data-slide-workspace-target="label" data-action="input->slide-workspace#edit" class="block w-full rounded border border-border p-2"></label>
+            <label>Tipo<select data-slide-workspace-target="type" data-action="change->slide-workspace#edit" class="block w-full rounded border border-border p-2">
+              <%= options_for_select([["Introdução", "intro"], ["Estrofe", "verse"], ["Refrão", "chorus"], ["Ponte", "bridge"], ["Final", "outro"], ["Marcador", "label"]]) %>
+            </select></label>
+            <label>Linhas<textarea rows="6" data-slide-workspace-target="lines" data-action="input->slide-workspace#edit" class="block w-full rounded border border-border p-2"></textarea></label>
+          </div>
+          <div aria-label="Prévia do slide" data-slide-workspace-target="preview" class="flex aspect-[4/3] items-center justify-center overflow-auto whitespace-pre-line rounded-md bg-foreground p-4 text-center text-background"></div>
+        </div>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted-foreground">Nenhum slide na sequência.</p>
+    <% end %>
+  <% end %>
+</turbo-frame>

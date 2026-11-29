@@ -1,0 +1,19 @@
+<% [
+  [:mass_part_ids, :mass_parts, "Momentos da missa", Repertoire::MassPart.order(:position), "Escolha ao menos um momento da missa."],
+  [:liturgical_season_ids, :liturgical_seasons, "Tempos litúrgicos", Repertoire::LiturgicalSeason.order(:name), "Escolha ao menos um tempo litúrgico."]
+].each do |attribute, association, label, options, required_message| %>
+  <% messages = music.errors[association] %>
+  <fieldset data-controller="season-options" aria-describedby="<%= attribute %>_error" data-song-workspace-target="group">
+    <legend class="mb-2 text-sm font-medium"><%= label %></legend>
+    <div class="flex flex-wrap gap-2">
+      <%= form.collection_check_boxes attribute, options, :id, :name do |option| %>
+        <%= option.label class: "flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:bg-secondary has-[:checked]:text-secondary-foreground" do %>
+          <%= option.check_box data: { slug: option.object.slug, action: ("change->season-options#choose" if attribute == :liturgical_season_ids) } %>
+          <%= option.text %>
+        <% end %>
+      <% end %>
+    </div>
+    <%= tag.p messages.presence&.join(" ") || required_message, id: "#{attribute}_error",
+          hidden: messages.empty?, role: "alert", class: "mt-2 text-sm text-destructive" %>
+  </fieldset>
+<% end %>

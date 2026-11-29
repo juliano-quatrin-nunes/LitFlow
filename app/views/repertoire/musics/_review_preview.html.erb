@@ -1,0 +1,9 @@
+<% Repertoire::CifraFormatterService.call(@preview_content || @music.content_json)[:sections].each do |section| %>
+  <% if section[:type] == "label" %>
+    <div class="mt-3 font-semibold"><%= section[:label] %></div>
+  <% else %>
+    <% section[:lines].each do |line| %>
+      <pre class="whitespace-pre font-mono"><%= line[:chord_line] %><%= "\n" if line[:chord_line].present? %><%= line[:lyric_line] %></pre>
+    <% end %>
+  <% end %>
+<% end %>

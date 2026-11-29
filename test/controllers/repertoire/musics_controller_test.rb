@@ -5,7 +5,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     music = repertoire_musics(:one)
     music.update!(content_raw: "[E]Um d[C]ia eu saí")
 
-    get repertoire_music_by_author_url(music.author, music)
+    get repertoire_music_by_author_show_url(music.author, music)
 
     assert_response :success
     assert_select "[data-role=lyric-word][data-lyric=dia].whitespace-nowrap"
@@ -16,7 +16,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     music = repertoire_musics(:one)
     music.update!(content_raw: "[E]Um [C] dia")
 
-    get repertoire_music_by_author_url(music.author, music)
+    get repertoire_music_by_author_show_url(music.author, music)
 
     assert_select "[data-music-view-mode-target=musician] [data-role=space-chord]", text: "C"
   end
@@ -26,7 +26,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     music = repertoire_musics(:one)
     music.update!(content_raw: "[Cº]Um d[G/B]ia")
 
-    get repertoire_music_by_author_url(music.author, music)
+    get repertoire_music_by_author_show_url(music.author, music)
 
     assert_select "#music-raw-content", text: /Cº.*G\/B.*Um dia/m
   end
@@ -52,10 +52,10 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :success
-    assert_select "[data-role=import-warning] button[data-action='click->chordpro-review#treatAsLyrics']", text: "Treat as lyrics"
+    assert_select "[data-role=import-warning] button[data-action='click->chordpro-review#treatAsLyrics']", text: "Tratar como letra"
 
     post repertoire_musics_url, params: {
-      repertoire_music: { title: "Ambiguous review", original_key: "D", author_id: author.id, content_raw: "Am\nUm dia" }
+      repertoire_music: { title: "Ambiguous review", original_key: "D", author_id: author.id, mass_part_ids: [ repertoire_mass_parts(:one).id ], liturgical_season_ids: [ repertoire_liturgical_seasons(:one).id ], content_raw: "Am\nUm dia" }
     }
     music = Repertoire::Music.find_by!(title: "Ambiguous review")
     get repertoire_music_by_author_edit_url(author, music)
@@ -104,14 +104,14 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
   test "should show music" do
     music = repertoire_musics(:one)
-    get repertoire_music_by_author_url(music.author, music)
+    get repertoire_music_by_author_show_url(music.author, music)
     assert_response :success
     assert_select ".text-accent-foreground", text: "E"
   end
 
   test "should show transposed music" do
     music = repertoire_musics(:one)
-    get repertoire_music_by_author_url(music.author, music, key: "G")
+    get repertoire_music_by_author_show_url(music.author, music, key: "G")
     assert_response :success
     assert_select ".text-accent-foreground", text: "G"
     assert_select "span", text: "G" # The current key in KeyMutator
@@ -125,7 +125,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     [ nil, "", "   ", "Z" ].each do |key|
       assert_no_difference "Repertoire::Music.count" do
         post repertoire_musics_url, params: {
-          repertoire_music: { title: "Canto novo", content_raw: "[D]Aleluia", original_key: key }
+          repertoire_music: { title: "Canto novo", mass_part_ids: [ repertoire_mass_parts(:one).id ], liturgical_season_ids: [ repertoire_liturgical_seasons(:one).id ], content_raw: "[D]Aleluia", original_key: key }
         }
       end
       assert_response :unprocessable_entity
@@ -269,13 +269,13 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: other.title
   end
 
-  test "new page surfaces a slide section explaining slides will be generated on save" do
+  test "new page surfaces a slide section as the third workspace step" do
     sign_in_as users(:user)
 
     get new_repertoire_music_url
 
     assert_response :success
-    assert_select "[data-role=slide-section-placeholder]"
+    assert_select ".stepper__item", count: 3
     assert_match "slides", response.body
   end
 
@@ -286,6 +286,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     post repertoire_musics_url, params: {
       repertoire_music: {
         title: "Música Nova com Slides",
+        mass_part_ids: [ repertoire_mass_parts(:one).id ], liturgical_season_ids: [ repertoire_liturgical_seasons(:one).id ],
         author_id: author.id,
         original_key: "E",
         content_raw: "[E]linha"
@@ -293,7 +294,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     }
 
     music = Repertoire::Music.find_by!(title: "Música Nova com Slides")
-    assert_redirected_to repertoire_music_by_author_edit_path(music.author, music)
+    assert_redirected_to repertoire_music_by_author_edit_path(music.author, music, step: 3)
 
     get repertoire_music_by_author_url(music.author, music)
     assert_response :success
@@ -308,7 +309,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame[id=slide_deck_editor]" do
-      assert_select "[data-controller~=slide-section-editor]"
+      assert_select "[data-controller~=slide-workspace]"
     end
   end
 
@@ -320,8 +321,8 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get repertoire_music_by_author_edit_url(music.author, music)
 
     assert_response :success
-    assert_match repertoire_music_slide_deck_path(music.author, music), response.body
-    assert_select "turbo-frame[id=slide_deck_editor] [data-controller~=slide-section-editor]", false
+    assert_match repertoire_music_regenerate_slide_deck_path(music.author, music), response.body
+    assert_select "turbo-frame[id=slide_deck_editor] [data-controller~=slide-workspace]", false
   end
 
   test "edit page shows cifra-changed hint when content_raw hash differs from slides_generated_from" do
@@ -398,7 +399,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     music.liturgical_seasons << season
     music.mass_parts << part
 
-    get repertoire_music_by_author_url(music.author, music)
+    get repertoire_music_by_author_show_url(music.author, music)
     assert_response :success
 
     assert_select "a[href=?]", repertoire_musics_path(season: season.slug), text: /#{season.name}/

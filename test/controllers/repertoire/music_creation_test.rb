@@ -14,7 +14,7 @@ class Repertoire::MusicCreationTest < ActionDispatch::IntegrationTest
     end
 
     music = author.musics.find_by!(slug: @existing.slug)
-    assert_redirected_to repertoire_music_by_author_edit_path(author, music)
+    assert_redirected_to repertoire_music_by_author_edit_path(author, music, step: 3)
     get repertoire_music_by_author_show_path(author, music)
     assert_response :success
     assert_match "Rascunho", response.body
@@ -63,6 +63,9 @@ class Repertoire::MusicCreationTest < ActionDispatch::IntegrationTest
   private
 
   def attributes_for(author)
-    { title: @existing.title, author_id: author.id, original_key: "D", content_raw: "[D]Rascunho" }
+    {
+      title: @existing.title, author_id: author.id, original_key: "D", content_raw: "[D]Rascunho",
+      mass_part_ids: [ repertoire_mass_parts(:one).id ], liturgical_season_ids: [ repertoire_liturgical_seasons(:one).id ]
+    }
   end
 end
