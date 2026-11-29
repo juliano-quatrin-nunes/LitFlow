@@ -22,6 +22,7 @@
   applied_filters     = local_assigns[:applied_filters] || params.permit(:q, :season, :part, :library).to_h.symbolize_keys
   advance_history     = local_assigns.fetch(:advance_history, true)
 
+  form_id = "#{frame_id}_search"
   turbo_data = { turbo_frame: frame_id }
   turbo_data[:turbo_action] = "advance" if advance_history
 
@@ -34,46 +35,46 @@
   current_filters = { q: current_q, season: current_season, part: current_part, library: current_library }.compact
 %>
 
-<%= turbo_frame_tag frame_id, target: "_top" do %>
-  <div class="flex flex-wrap items-center gap-3 mb-8 bg-card p-4 rounded-xl border border-border shadow-sm">
-    <div class="flex-grow min-w-[220px] basis-[220px]">
-      <%= form_with url: library_path.call(current_filters.except(:q)),
-                    method: :get,
-                    class: "relative",
-                    data: turbo_data.merge(controller: "search") do |f| %>
-        <%= f.text_field :q,
-                        label: false,
-                        group_html: { class: "relative" },
-                        value: current_q,
-                        placeholder: "Buscar por título, autor ou letra...",
-                        class: "w-full pl-10 pr-4 py-2 bg-card border-border rounded-lg text-sm focus:ring-primary focus:border-primary transition-all",
-                        autocomplete: "off",
-                        data: {
-                          search_target: "input",
-                          action: "input->search#search"
-                        } do %>
-          <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </div>
-        <% end %>
-        <%= f.hidden_field :season,  value: current_season  if current_season %>
-        <%= f.hidden_field :part,    value: current_part    if current_part %>
-        <%= f.hidden_field :library, value: current_library if current_library != "all" %>
-        <% if mode == :select && setlist %>
-          <%= hidden_field_tag :setlist_id, setlist.id %>
-          <%= hidden_field_tag :mass_part_id, mass_part.id if mass_part %>
-        <% end %>
+<div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(220px,1fr)_auto]" data-controller="search"
+     data-action="turbo:before-fetch-request->search#trackRequest turbo:before-fetch-response->search#checkResponse popstate@window->search#cancel">
+  <div class="min-w-0">
+    <%= form_with url: library_path.call(current_filters.except(:q)),
+                  method: :get,
+                  class: "relative",
+                  id: form_id, data: turbo_data.merge(search_target: "form", action: "submit->search#submitted") do |f| %>
+      <%= hidden_field_tag :setlist_id, setlist.id if setlist %>
+      <%= hidden_field_tag :mass_part_id, mass_part.id if mass_part %>
+      <%= f.text_field :q,
+                      label: false,
+                      group_html: { class: "relative" },
+                      value: current_q,
+                      placeholder: "Buscar por título, autor ou letra...",
+                      class: "w-full pl-10 pr-4 py-2 bg-card border-border rounded-lg text-sm focus:ring-primary focus:border-primary transition-all",
+                      autocomplete: "off", aria: { label: "Buscar músicas" },
+                      data: {
+                        search_target: "input",
+                        action: "input->search#edit blur->search#flush keydown.enter->search#enter compositionstart->search#startComposition compositionend->search#endComposition"
+                      } do %>
+        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
       <% end %>
-    </div>
+      <span hidden role="status" data-search-target="pending" class="text-xs text-muted-foreground">Busca pendente…</span>
+    <% end %>
+  </div>
 
-    <div class="flex items-center gap-2 flex-wrap">
+  <%= turbo_frame_tag frame_id, target: "_top", class: "contents", data: { search_target: "frame" } do %>
+    <div data-search-target="filters" data-action="mousedown->search#keepFilterClick" data-query="<%= current_q %>" class="flex items-center gap-2 flex-wrap">
+      <% current_filters.except(:q).each do |name, value| %>
+        <%= hidden_field_tag name, value, form: form_id, id: nil unless name == :library && value == "all" %>
+      <% end %>
       <% if library_authenticated %>
         <div class="inline-flex items-center bg-card border border-border rounded-lg p-0.5 gap-0.5">
           <% [ [ "all", "Todas" ], [ "mine", "Minha Biblioteca" ] ].each do |value, label| %>
             <% active = current_library == value %>
             <%= link_to label,
                         library_path.call(current_filters.merge(library: value).compact),
-                        data: turbo_data,
+                        data: turbo_data.merge(action: "click->search#filter"),
                         class: cn(
                           "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
                           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary-hover" => active,
@@ -100,13 +101,13 @@
           <%= ui.dropdown_link "Todos os Tempos",
                                url: library_path.call(current_filters.except(:season)),
                                active: current_season.blank?,
-                               data: turbo_data %>
+                               data: turbo_data.merge(action: "click->search#filter") %>
           <%= ui.dropdown_divider %>
           <% seasons.each do |season| %>
             <%= ui.dropdown_link season.name,
                                  url: library_path.call(current_filters.merge(season: season.slug)),
                                  active: current_season == season.slug,
-                                 data: turbo_data %>
+                                 data: turbo_data.merge(action: "click->search#filter") %>
           <% end %>
         <% end %>
       <% end %>
@@ -122,65 +123,65 @@
           <%= ui.dropdown_link "Todas as Partes",
                                url: library_path.call(current_filters.except(:part)),
                                active: current_part.blank?,
-                               data: turbo_data %>
+                               data: turbo_data.merge(action: "click->search#filter") %>
           <%= ui.dropdown_divider %>
           <% parts.each do |part| %>
             <%= ui.dropdown_link part.name,
                                  url: library_path.call(current_filters.merge(part: part.slug)),
                                  active: current_part == part.slug,
-                                 data: turbo_data %>
+                                 data: turbo_data.merge(action: "click->search#filter") %>
           <% end %>
         <% end %>
       <% end %>
 
       <% if current_q || current_season || current_part || current_library == "mine" %>
         <%= link_to library_path.call({}),
-                    data: turbo_data,
+                    data: turbo_data.merge(action: "click->search#clear"),
                     class: "inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/12 transition-colors" do %>
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x opacity-70"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           Limpar
         <% end %>
       <% end %>
     </div>
-  </div>
 
-  <div id="musics_list">
-    <% if musics.any? %>
-      <div class="flex flex-col gap-4">
-        <% musics.each do |music| %>
-          <% saved_music = user_saved_musics[music.id] %>
-          <% if mode == :select %>
-            <%= render partial: "repertoire/musics/music_card_selector", locals: {
-              music: music,
-              setlist: setlist,
-              mass_part: mass_part,
-              preferred_key: saved_music&.preferred_key,
-              show_badge: false
-            } %>
-          <% else %>
-            <%= render partial: "repertoire/musics/music_card", locals: {
-              music: music,
-              preferred_key: saved_music&.preferred_key,
-              remarks: saved_music&.remarks,
-              show_badge: false
-            } %>
+    <div id="musics_list" class="col-span-full mt-4">
+      <% if musics.any? %>
+        <div class="flex flex-col gap-4">
+          <% musics.each do |music| %>
+            <% saved_music = user_saved_musics[music.id] %>
+            <% if mode == :select %>
+              <%= render partial: "repertoire/musics/music_card_selector", locals: {
+                music: music,
+                setlist: setlist,
+                mass_part: mass_part,
+                preferred_key: saved_music&.preferred_key,
+                show_badge: false
+              } %>
+            <% else %>
+              <%= render partial: "repertoire/musics/music_card", locals: {
+                music: music,
+                preferred_key: saved_music&.preferred_key,
+                remarks: saved_music&.remarks,
+                show_badge: false
+              } %>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= ui.card class: "bg-muted/30 border-dashed" do %>
+          <%= ui.empty do %>
+            <div class="bg-muted p-4 rounded-full mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-music text-muted-foreground"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h3 class="text-lg font-semibold mb-2">Nenhuma música encontrada</h3>
+            <p class="text-muted-foreground mb-6 max-w-sm">Tente ajustar seus filtros ou busca.</p>
+            <%= link_to "Limpar filtros",
+                        library_path.call({}),
+                        data: turbo_data.merge(action: "mousedown->search#keepFilterClick click->search#clear"),
+                        class: "btn btn-default btn-md" %>
           <% end %>
         <% end %>
-      </div>
-    <% else %>
-      <%= ui.card class: "bg-muted/30 border-dashed" do %>
-        <%= ui.empty do %>
-          <div class="bg-muted p-4 rounded-full mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-music text-muted-foreground"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          </div>
-          <h3 class="text-lg font-semibold mb-2">Nenhuma música encontrada</h3>
-          <p class="text-muted-foreground mb-6 max-w-sm">Tente ajustar seus filtros ou busca.</p>
-          <%= link_to "Limpar filtros",
-                      library_path.call({}),
-                      data: turbo_data,
-                      class: "btn btn-default btn-md" %>
-        <% end %>
       <% end %>
-    <% end %>
-  </div>
-<% end %>
+    </div>
+  <% end %>
+</div>

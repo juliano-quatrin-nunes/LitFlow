@@ -51,7 +51,7 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
     assert_text other_music.title
 
     # Filter by season
-    within ".flex-wrap.items-center.gap-4" do
+    within "[data-search-target=filters]" do
       click_on "Tempo: Todos"
       click_on season.name
     end
@@ -60,7 +60,7 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
     assert_no_text other_music.title
 
     # Filter by part (combine)
-    within ".flex-wrap.items-center.gap-4" do
+    within "[data-search-target=filters]" do
       click_on "Parte: Todas"
       click_on part.name
     end
@@ -69,7 +69,7 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
     assert_no_text other_music.title
 
     # Clear filters
-    within ".flex-wrap.items-center.gap-4" do
+    within "[data-search-target=filters]" do
       click_on "Limpar"
     end
 
@@ -77,37 +77,19 @@ class Repertoire::LiturgicalCategoriesTest < ApplicationSystemTestCase
     assert_text other_music.title
   end
 
-  test "searching music on the index page" do
-    music = repertoire_musics(:one) # Vem Espírito Santo
-    other_music = repertoire_musics(:two) # Outra Música
-
+  test "searching by author or lyric and clearing the query" do
     visit repertoire_musics_path
+    input = find("input[name=q]")
+    input.set("Espírito").send_keys(:enter)
+    assert_text @music.title
+    assert_no_text repertoire_musics(:two).title
 
-    assert_text music.title
-    assert_text other_music.title
+    input.set("Desconhecido").send_keys(:enter)
+    assert_text repertoire_musics(:two).title
+    assert_no_text @music.title
 
-    within ".flex-wrap.items-center.gap-4" do
-      find("input[placeholder='Buscar por título, autor ou letra...']").set("Espírito")
-    end
-    
-    assert_text music.title
-    assert_no_text other_music.title
-
-    within ".flex-wrap.items-center.gap-4" do
-      find("input[placeholder='Buscar por título, author ou letra...']").set("Desconhecido")
-    rescue Capybara::ElementNotFound
-      # Fallback for typos in placeholder if I made any
-      find("input[name='q']").set("Desconhecido")
-    end
-    
-    assert_text other_music.title
-    assert_no_text music.title
-
-    within ".flex-wrap.items-center.gap-4" do
-      click_on "Limpar"
-    end
-    
-    assert_text music.title
-    assert_text other_music.title
+    click_on "Limpar", exact: true
+    assert_text @music.title
+    assert_text repertoire_musics(:two).title
   end
 end

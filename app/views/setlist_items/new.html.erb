@@ -9,7 +9,7 @@
       library_path: ->(p = {}) {
         new_setlist_item_path({ setlist_id: @setlist.id, mass_part_id: @mass_part&.id }.merge(p).compact)
       },
-      frame_id: "modalContent",
+      frame_id: "setlist_music_results",
       advance_history: false,
       mode: :select,
       setlist: @setlist,
