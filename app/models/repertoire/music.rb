@@ -19,7 +19,7 @@
 #
 #  index_repertoire_musics_on_author_id          (author_id)
 #  index_repertoire_musics_on_cifra_fingerprint  (cifra_fingerprint)
-#  index_repertoire_musics_on_slug               (slug) UNIQUE
+#  index_repertoire_musics_on_author_id_and_slug  (author_id,slug) UNIQUE
 #
 # Foreign Keys
 #
