@@ -117,11 +117,13 @@ module Repertoire
     end
 
     def music_params
-      params.require(:repertoire_music).permit(
+      attributes = params.require(:repertoire_music).permit(
         :title, :author_id, :original_key, :content_raw, :youtube_url,
         mass_part_ids: [], liturgical_season_ids: [],
         slide_deck_attributes: [ :id, :slides_json, :slide_sequence ]
       )
+      attributes[:pasted_chart] = params[:pasted_chart] if params[:pasted_chart].is_a?(String)
+      attributes
     end
   end
 end

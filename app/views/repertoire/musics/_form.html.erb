@@ -46,7 +46,7 @@
         <%= ui.card class: "space-y-3 p-4 md:p-6" do %>
           <div><label for="pasted_chart" class="font-semibold">Cifra e letra</label>
             <p class="text-sm text-muted-foreground">Cole os acordes sobre a letra ou uma cifra em ChordPro.</p></div>
-          <%= text_area_tag :pasted_chart, params.fetch(:pasted_chart, music.content_raw), rows: 12, class: "w-full rounded-md border border-border bg-background p-3 font-mono", data: { song_workspace_target: "paste" } %>
+          <%= text_area_tag :pasted_chart, params.fetch(:pasted_chart) { music.chart_for_paste_field }, rows: 12, class: "w-full rounded-md border border-border bg-background p-3 font-mono", data: { song_workspace_target: "paste" } %>
         <% end %>
         <%= ui.btn "Revisar cifra", type: :button, data: { action: "song-workspace#review" } %>
       </div>

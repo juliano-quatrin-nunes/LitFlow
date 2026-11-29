@@ -69,6 +69,16 @@ class Repertoire::Music < ApplicationRecord
     Repertoire::ChordproReader.from_legacy_json(sections)
   end
 
+  def chart_for_paste_field
+    return pasted_chart unless pasted_chart.nil?
+    raw = self[:content_raw]
+    reviewed = self[:content_json]&.first&.fetch("source_format", nil) == "chordpro"
+    inline_chords = raw.to_s.scan(/\[([^\]]+)\]/).flatten.any? { |marker| Repertoire::SongImportConverter::CHORD.match?(marker) }
+    return raw unless reviewed || inline_chords
+
+    Repertoire::CifraFormatterService.as_text(content_json)
+  end
+
   def to_param
     slug
   end
