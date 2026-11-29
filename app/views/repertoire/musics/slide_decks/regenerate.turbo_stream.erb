@@ -1,3 +1,3 @@
 <%= turbo_stream.replace "slide_deck_editor",
       partial: "repertoire/musics/slide_decks/workspace",
-      locals: { music: @music } %>
+      locals: { music: @music, slide_source: @slide_source } %>

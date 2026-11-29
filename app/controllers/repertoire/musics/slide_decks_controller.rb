@@ -28,7 +28,8 @@ class Repertoire::Musics::SlideDecksController < ApplicationController
   end
 
   def regenerate
-    source_raw = params.dig(:repertoire_music, :content_raw).presence || @music.content_raw
+    source_raw = params.dig(:repertoire_music, :content_raw) || @music.content_raw
+    @slide_source = source_raw
     source_json = if source_raw == @music.content_raw
       @music.content_json
     else
@@ -37,7 +38,7 @@ class Repertoire::Musics::SlideDecksController < ApplicationController
 
     slides = Slides::Extractor.call(source_json)
     sequence = Slides::Extractor.default_sequence(slides)
-    generated_from = source_raw.present? ? Digest::SHA1.hexdigest(source_raw) : nil
+    generated_from = source_raw.present? ? @music.slide_source_digest(source_raw) : nil
 
     (@music.slide_deck || @music.build_slide_deck).update!(
       slides_json: slides,

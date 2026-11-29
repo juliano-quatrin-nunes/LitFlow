@@ -89,7 +89,11 @@ class Repertoire::Musics::SlideDecksControllerTest < ActionDispatch::Integration
     # Slides should reflect the unsaved cifra, not the persisted one.
     assert_includes deck.slides_json.first["lines"].join(" "), "ainda não salva"
     assert_equal Digest::SHA1.hexdigest(unsaved_cifra), deck.slides_generated_from
-    # Music.content_raw stays untouched — only the form save will persist it.
+    assert_not_includes response.body, "A cifra mudou desde"
     assert_equal original_db_content_raw, @music.reload.content_raw
+    @music.update!(content_raw: unsaved_cifra.gsub("\n", "\r\n"))
+    get repertoire_music_by_author_edit_path(@music.author, @music, step: 3)
+    assert_select "[data-role=cifra-changed-banner]", false
+
   end
 end

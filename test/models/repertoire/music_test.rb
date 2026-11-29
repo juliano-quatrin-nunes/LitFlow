@@ -28,6 +28,15 @@
 require "test_helper"
 
 class Repertoire::MusicTest < ActiveSupport::TestCase
+  test "older songs show their stored paste or reconstruct a traditional chart from reviewed chords" do
+    music = repertoire_musics(:one)
+    music.update_columns(content_raw: "E   A\nUma voz", content_json: nil)
+    assert_equal "E   A\nUma voz", music.reload.chart_for_paste_field
+
+    music.update!(content_raw: "[E]Uma [A]voz")
+    assert_equal "E   A\nUma voz", music.reload.chart_for_paste_field
+  end
+
   test "saving reviewed ChordPro keeps the exact editable source and chord positions" do
     music = Repertoire::Music.create!(title: "Reviewed song", original_key: "E", author: repertoire_authors(:padre_jonas), content_raw: "[E]Um d[Cº]ia")
 

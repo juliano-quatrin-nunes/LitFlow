@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
 
 export default class extends Controller {
-  static targets = ["sections", "sequence", "strip", "chip", "label", "type", "lines", "preview"]
+  static targets = ["sections", "sequence", "strip", "chip", "label", "type", "lines", "preview", "mergeButton"]
 
   connect() {
     this.sections = JSON.parse(this.sectionsTarget.value)
@@ -47,6 +47,26 @@ export default class extends Controller {
     this.move(index, index + 1)
   }
 
+  merge() {
+    const index = this.selected
+    if (index + 1 >= this.order.length) return
+
+    const first = this.section
+    const next = this.sections.find(section => section.id === this.order[index + 1])
+    this.order.splice(index, 2)
+    // Repetitions outside this pair keep their original lyrics.
+    const id = this.order.includes(first.id) ? crypto.randomUUID() : first.id
+    const merged = { ...first, id, lines: [...first.lines, ...next.lines] }
+    this.sections = this.sections.filter(section =>
+      section.id !== id && (section.id !== next.id || this.order.includes(next.id))
+    )
+    this.sections.push(merged)
+    this.order.splice(index, 0, id)
+    this.sectionsTarget.value = JSON.stringify(this.sections)
+    this.sectionsTarget.disabled = false
+    this.changed(index)
+  }
+
   move(from, to) {
     if (to < 0 || to >= this.order.length || from === to) return
     this.order.splice(to, 0, this.order.splice(from, 1)[0])
@@ -71,6 +91,7 @@ export default class extends Controller {
   }
 
   render(focus = false) {
+    this.mergeButtonTarget.disabled = this.selected + 1 >= this.order.length
     this.renderStrip()
     if (!this.section) return
     this.labelTarget.value = this.section.label
@@ -86,16 +107,12 @@ export default class extends Controller {
       const label = section?.label || id
       const chip = this.chipTarget.content.firstElementChild.cloneNode(true)
       chip.dataset.index = index
-      const [select, duplicate, remove, left, right] = chip.querySelectorAll("button")
+      const [select, duplicate, remove] = chip.querySelectorAll("button")
       select.textContent = label
       select.setAttribute("aria-pressed", String(index === this.selected))
       duplicate.setAttribute("aria-label", "Duplicar " + label)
       remove.setAttribute("aria-label", "Remover repetição de " + label)
       remove.hidden = this.order.indexOf(id) === index
-      left.setAttribute("aria-label", "Mover " + label + " para a esquerda")
-      left.disabled = index === 0
-      right.setAttribute("aria-label", "Mover " + label + " para a direita")
-      right.disabled = index === this.order.length - 1
       return chip
     })
     this.stripTarget.replaceChildren(...chips)
