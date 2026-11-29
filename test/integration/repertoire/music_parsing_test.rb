@@ -5,6 +5,7 @@ class Repertoire::MusicIntegrationTest < ActiveSupport::TestCase
     author = repertoire_authors(:padre_jonas)
     music = Repertoire::Music.new(
       title: "Vem e eu mostrarei",
+      original_key: "E",
       author: author,
       content_raw: "E                  C#m\nVem e eu mostrarei que o meu caminho"
     )

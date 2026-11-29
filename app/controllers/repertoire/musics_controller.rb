@@ -20,8 +20,11 @@ module Repertoire
         @context_setlist_item = @context_setlist&.items&.find_by(item: @music)
       end
 
-      @current_key = params[:key] || @context_setlist_item&.key || @saved_music&.preferred_key || @music.original_key
-      @content_json = if @current_key != @music.original_key
+      if TranspositionService::SUPPORTED_KEYS.include?(@music.original_key)
+        @current_key = [ params[:key], @context_setlist_item&.key, @saved_music&.preferred_key, @music.original_key ]
+          .find { |key| TranspositionService::SUPPORTED_KEYS.include?(key) }
+      end
+      @content_json = if @current_key && @current_key != @music.original_key
         Repertoire::TranspositionService.call(@music.content_json, @music.original_key, @current_key)
       else
         @music.content_json

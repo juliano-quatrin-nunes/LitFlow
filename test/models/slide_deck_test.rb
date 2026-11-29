@@ -28,6 +28,7 @@ class SlideDeckTest < ActiveSupport::TestCase
 
     music = Repertoire::Music.create!(
       title: "Tracer Song",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: cifra
     )
@@ -42,6 +43,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "Music create with blank content_raw still creates an empty slide_deck row" do
     music = Repertoire::Music.create!(
       title: "Empty Cifra Song",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas)
     )
 
@@ -55,6 +57,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "polymorphic association resolves back to a Repertoire::Music" do
     music = Repertoire::Music.create!(
       title: "Polymorphic Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Just a line"
     )
@@ -67,6 +70,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "sections is aliased to slides_json" do
     music = Repertoire::Music.create!(
       title: "Alias Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Just a line"
     )
@@ -77,6 +81,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "saving with mutated slides_json clears pptx_fingerprint" do
     music = Repertoire::Music.create!(
       title: "Fingerprint Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Line one"
     )
@@ -92,6 +97,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "saving with mutated slide_sequence clears pptx_fingerprint" do
     music = Repertoire::Music.create!(
       title: "Sequence Fingerprint Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Line one"
     )
@@ -107,6 +113,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "responds to broadcasts_to declaration so the music show frame receives updates" do
     music = Repertoire::Music.create!(
       title: "Broadcast Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Line one"
     )
@@ -140,6 +147,7 @@ class SlideDeckTest < ActiveSupport::TestCase
   test "saving without slides_json or slide_sequence changes leaves pptx_fingerprint intact" do
     music = Repertoire::Music.create!(
       title: "Untouched Fingerprint Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "Line one"
     )

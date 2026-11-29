@@ -44,7 +44,10 @@ class Repertoire::Music < ApplicationRecord
   has_one_attached :cifra_pdf
   has_one_attached :cifra_docx
 
+  normalizes :original_key, with: ->(key) { key.strip }
+
   validates :title, presence: true
+  validates :original_key, presence: true, inclusion: { in: Repertoire::TranspositionService::SUPPORTED_KEYS, allow_blank: true }
   validates :slug, presence: true, uniqueness: { scope: :author_id }
 
   before_validation :generate_slug, if: -> { title.present? && slug.blank? }

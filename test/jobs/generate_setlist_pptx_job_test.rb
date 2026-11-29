@@ -5,6 +5,7 @@ class GenerateSetlistPptxJobTest < ActiveJob::TestCase
     @user = users(:user)
     @music = Repertoire::Music.create!(
       title: "Setlist Job Probe",
+      original_key: "E",
       author: repertoire_authors(:padre_jonas),
       content_raw: "[E]linha"
     )

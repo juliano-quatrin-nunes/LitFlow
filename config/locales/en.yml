@@ -29,3 +29,14 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      repertoire/music:
+        original_key: Tom original
+    errors:
+      models:
+        repertoire/music:
+          attributes:
+            original_key:
+              blank: é obrigatório
+              inclusion: deve ser um tom maior ou menor, como D, F# ou Am
