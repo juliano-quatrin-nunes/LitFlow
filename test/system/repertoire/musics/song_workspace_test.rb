@@ -24,6 +24,38 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_no_text "A cifra mudou desde a última geração dos slides."
   end
 
+  test "reviews a Kyrie pair in the strip and exports only the confirmed occurrence together" do
+    music = repertoire_musics(:one)
+    visit repertoire_music_by_author_edit_path(music.author, music)
+    click_button "Revisar cifra"
+    fill_in "ChordPro — fonte editável", with: "[D]Senhor que viestes salvar\n\n[A]Kyrie eleison\n\n[G]Cristo que viestes chamar\n\n[A]Christe eleison"
+    click_button "Salvar e revisar slides"
+    accept_confirm { click_button "Regenerar slides" } if page.has_text?("A cifra mudou", wait: 1)
+    assert_selector "#response-pair-review", text: "SENHOR QUE VIESTES SALVAR"
+    assert_selector "#response-pair-review", text: "KYRIE ELEISON"
+    page.current_window.resize_to(390, 844)
+    click_button "Usar um slide"
+    assert_field "Linhas", with: "Senhor que viestes salvar\nKyrie eleison"
+    click_button "Desfazer"
+    assert_selector "[aria-label='Ordem de apresentação'] button[aria-pressed]", count: 4
+    find("button[aria-label='Ver slides 3 e 4 juntos']").click
+    click_button "Manter separados"
+    assert_no_selector "button[aria-label='Ver slides 3 e 4 juntos']"
+    find("button[aria-label='Ver slides 1 e 2 juntos']").click
+    click_button "Usar um slide"
+    click_button "Concluir e ver música"
+    assert_current_path repertoire_music_by_author_show_path(music.author, music)
+    require "zip"
+    binary = Slides::PptxRenderer.call(music.reload.slide_deck)
+    pages = []
+    Zip::File.open_buffer(StringIO.new(binary)) do |zip|
+      zip.glob("ppt/slides/slide*.xml").each do |entry|
+        pages << Nokogiri::XML(entry.get_input_stream.read).xpath("//*[local-name()='t']").map(&:text)
+      end
+    end
+    assert_equal [ [ "SENHOR QUE VIESTES SALVAR", "KYRIE ELEISON" ], [ "CRISTO QUE VIESTES CHAMAR" ], [ "CHRISTE ELEISON" ] ], pages
+  end
+
   test "categories, reviewed chords and repeated slide edits survive the workspace" do
     Repertoire::LiturgicalSeason.create!(name: "Geral", slug: "geral")
     visit new_repertoire_music_path
