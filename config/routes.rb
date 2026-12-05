@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   resource :session
   resources :passwords, param: :token
-  
+
   get "register/:token", to: "registrations#new", as: :new_registration
   post "register/:token", to: "registrations#create", as: :registration
 
@@ -28,7 +28,10 @@ Rails.application.routes.draw do
   namespace :repertoire do
     resources :authors, only: [ :index, :create ]
     resources :musics, only: [ :index, :new, :create ] do
-      collection { post :preview }
+      collection do
+        post :preview
+        post :projection, to: "musics/slide_decks#projection"
+      end
     end
 
     scope "musics/:author_slug", as: :music_by_author do

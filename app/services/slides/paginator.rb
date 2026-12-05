@@ -1,75 +1,43 @@
 module Slides
   class Paginator
-    def self.call(lines, max_visual: Slides::Theme::V1::MAX_VISUAL_LINES, max_chars: Slides::Theme::V1::MAX_CHARS_PER_LINE)
-      new(lines, max_visual: max_visual, max_chars: max_chars).call
+    def self.call(lines, max_visual: Theme::V1::MAX_VISUAL_LINES, max_chars: Theme::V1::MAX_CHARS_PER_LINE)
+      balance(Array(lines), max_visual: max_visual) { |line| wrap(line, max_chars: max_chars).size }
     end
 
-    def initialize(lines, max_visual:, max_chars:)
-      @lines = Array(lines)
-      @max_visual = max_visual
-      @max_chars = max_chars
+    def self.wrap(line, max_chars: Theme::V1::MAX_CHARS_PER_LINE)
+      line.to_s.scan(/[^\p{Space}]+/).each_with_object([ +"" ]) do |word, rows|
+        row = rows.last
+        if row.present? && row.size + 1 + word.size >= max_chars
+          rows << +word
+        else
+          row << " " unless row.empty?
+          row << word
+        end
+      end
     end
 
-    def call
-      return [ [] ] if @lines.empty?
-
-      costs = @lines.map { |line| visual_lines_for(line) }
+    # Keep source lines together wherever they fit and balance the resulting pages.
+    def self.balance(groups, max_visual:, unit: 1)
+      costs = groups.map { |group| yield group }
       total = costs.sum
+      return [ groups.dup ] if total <= max_visual
 
-      return [ @lines.dup ] if total <= @max_visual
-
-      pages_count = (total.to_f / @max_visual).ceil
-      target = (total.to_f / pages_count).ceil
-
+      pages_count = total.fdiv(max_visual).ceil
+      target = total.fdiv(pages_count * unit).ceil * unit
       pages = []
       current = []
       used = 0
 
-      @lines.zip(costs).each do |line, cost|
-        if current.any? && used + cost > target && pages.size + 1 < pages_count
+      groups.zip(costs).each do |group, cost|
+        if current.any? && (used + cost > max_visual || (used + cost > target && pages.size + 1 < pages_count))
           pages << current
-          current = [ line ]
-          used = cost
-        else
-          current << line
-          used += cost
+          current = []
+          used = 0
         end
+        current << group
+        used += cost
       end
-      pages << current if current.any?
-      pages
-    end
-
-    private
-
-    # Count visual lines produced by greedy word-wrap with strict-fit:
-    # a visual line accommodates words as long as the running length stays
-    # strictly less than @max_chars (so a line of exactly @max_chars chars
-    # is treated as overflowing, matching how the renderer wraps).
-    # An overlong word occupies one visual line and must remain whole.
-    def visual_lines_for(line)
-      text = line.to_s
-      return 1 if text.strip.empty?
-
-      lines_count = 0
-      current_length = 0
-      text.split(/\s+/).reject(&:empty?).each do |word|
-        if word.length >= @max_chars
-          lines_count += 1 if current_length > 0
-          current_length = word.length
-        elsif current_length.zero?
-          current_length = word.length
-        else
-          tentative = current_length + 1 + word.length
-          if tentative < @max_chars
-            current_length = tentative
-          else
-            lines_count += 1
-            current_length = word.length
-          end
-        end
-      end
-      lines_count += 1 if current_length > 0
-      [ lines_count, 1 ].max
+      pages << current
     end
   end
 end

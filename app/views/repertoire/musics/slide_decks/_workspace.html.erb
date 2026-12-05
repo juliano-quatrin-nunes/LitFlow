@@ -1,58 +1,100 @@
 <% deck = music.slide_deck %>
 <% sections = deck&.slides_json || [] %>
 <% sequence = deck&.slide_sequence || [] %>
-<turbo-frame id="slide_deck_editor">
-  <%= ui.card class: "space-y-4 p-4 md:p-6" do %>
-    <% if music.slides_stale_for?(local_assigns.fetch(:slide_source) { music.content_raw }) %>
-      <p data-role="cifra-changed-banner" class="text-sm">A cifra mudou desde a última geração dos slides.</p>
-    <% end %>
-    <%= ui.btn "Regenerar slides", variant: :outline, data: {
-          controller: "regenerate-slides", regenerate_slides_url_value: repertoire_music_regenerate_slide_deck_path(@route_author || music.author, music),
-          action: "regenerate-slides#trigger" } %>
+<% theme = Slides::Theme::V1 %>
+<% projection_style = "--projection-font: #{theme::FONT_FAMILY}; --projection-unit: #{100.0 / (theme::ASPECT.first * 72)}cqw; --projection-leading: #{theme::LINE_HEIGHT}; --projection-ratio: #{theme::ASPECT.join(' / ')}; --projection-margin: #{100 * theme::MARGINS}%; --projection-bg: #{theme::BG_COLOR}" %>
+
+<turbo-frame id="slide_deck_editor" class="block">
+  <%= ui.card class: "min-w-0 overflow-hidden" do %>
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
+      <h2 class="font-semibold">Ordem dos slides</h2>
+      <%= ui.btn "Regenerar slides", variant: :outline, size: :sm, type: :button, data: {
+            controller: "regenerate-slides", regenerate_slides_url_value: repertoire_music_regenerate_slide_deck_path(@route_author || music.author, music),
+            action: "regenerate-slides#trigger" } %>
+    </div>
+    <% stale = music.slides_stale_for?(local_assigns.fetch(:slide_source) { music.content_raw }) %>
+    <%= tag.p "A cifra mudou desde a última geração dos slides.", hidden: !stale, class: "mt-2 px-4 text-sm text-muted-foreground sm:px-5",
+          data: { role: "cifra-changed-banner", stale: stale } %>
+
     <% if sequence.present? %>
-      <div class="space-y-4" data-controller="slide-workspace" data-slide-workspace-pairs-value="<%= Slides::ResponsePairs.call(sections, sequence).to_json %>">
+      <div class="slide-workspace" data-controller="slide-workspace"
+           style="<%= projection_style %>"
+           data-slide-workspace-theme-value="<%= theme.to_h.to_json %>"
+           data-slide-workspace-layout-value="<%= Slides::Projection.workspace(sections, sequence).to_json %>"
+           data-slide-workspace-url-value="<%= projection_repertoire_musics_path %>">
         <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slides_json]", sections.to_json, disabled: !deck&.will_save_change_to_slides_json?, data: { slide_workspace_target: "sections" } %>
         <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slide_sequence]", sequence.to_json, disabled: !deck&.will_save_change_to_slide_sequence?, data: { slide_workspace_target: "sequence" } %>
-        <div class="flex max-w-full min-w-0 gap-2 overflow-x-auto pb-2" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
-        <template data-slide-workspace-target="chip">
-          <div class="flex shrink-0 items-center gap-2">
-            <div class="flex items-center gap-1 rounded-md border border-border p-2 has-[[aria-pressed=true]]:bg-muted">
-              <span class="handle cursor-grab" aria-hidden="true">⠿</span>
-              <button type="button" title="Alt + seta para mover" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" data-action="click->slide-workspace#select keydown.alt+left->slide-workspace#left:prevent keydown.alt+right->slide-workspace#right:prevent" class="rounded px-2 py-1 text-sm font-medium"></button>
-              <button type="button" data-action="slide-workspace#duplicate" class="rounded p-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/></svg></button>
-              <button type="button" data-action="slide-workspace#remove" class="rounded p-1">×</button>
-            </div>
-            <button type="button" hidden data-pair-trigger data-action="slide-workspace#reviewPair" aria-controls="response-pair-review" class="rounded-md border border-primary px-2 py-1 text-sm font-medium text-primary">Ver juntos</button>
+
+        <div class="slide-strip" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
+        <template data-slide-workspace-target="thumbnail">
+          <div class="slide-thumb">
+            <button type="button" data-action="slide-workspace#select keydown.left->slide-workspace#navigate:prevent keydown.right->slide-workspace#navigate:prevent keydown.home->slide-workspace#navigate:prevent keydown.end->slide-workspace#navigate:prevent" class="slide-thumb-select">
+              <span class="projection-screen" aria-hidden="true"><span class="projection-rows"></span></span>
+              <span class="slide-thumb-caption" data-caption></span>
+            </button>
+            <span class="slide-drag-handle" aria-hidden="true"><%= ui.icon "bars-3", class: "size-4" %></span>
           </div>
         </template>
-        <section id="response-pair-review" hidden data-slide-workspace-target="review" aria-labelledby="pair-title" class="rounded-md border border-border p-3">
-          <div class="grid items-center gap-3 md:grid-cols-[1fr_17rem]">
-            <h3 id="pair-title" data-slide-workspace-target="pairTitle" class="text-sm font-medium md:self-end"></h3>
-            <div data-slide-workspace-target="pairPreview" class="mx-auto flex md:col-start-2 md:row-span-2 md:row-start-1 aspect-[4/3] w-full max-w-sm items-center justify-center whitespace-pre rounded-md bg-black px-2 text-center font-semibold leading-tight text-white"></div>
-            <div class="flex flex-wrap items-center gap-2 md:self-start">
-              <%= ui.btn "Usar um slide", type: :button, data: { action: "slide-workspace#acceptPair" } %>
+
+        <div class="slide-notices">
+          <div hidden data-slide-workspace-target="suggestion" class="slide-suggestion">
+            <div class="flex flex-wrap items-center justify-between gap-x-2">
+              <p data-slide-workspace-target="pairTitle" class="text-sm font-medium"></p>
+              <button type="button" class="slide-preview-toggle" aria-pressed="false" data-slide-workspace-target="previewToggle" data-action="slide-workspace#toggleComparison">Experimentar</button>
+            </div>
+            <div class="slide-suggestion-actions">
+              <%= ui.btn "Usar um slide", type: :button, data: {
+                    slide_workspace_target: "accept",
+                    action: "pointerenter->slide-workspace#compareWithPointer pointerleave->slide-workspace#stopPointerComparison focus->slide-workspace#compareWithFocus blur->slide-workspace#stopFocusComparison keydown.esc->slide-workspace#clearComparison click->slide-workspace#acceptPair" } %>
               <%= ui.btn "Manter separados", type: :button, variant: :outline, data: { action: "slide-workspace#dismissPair" } %>
             </div>
           </div>
-        </section>
-        <div data-slide-workspace-target="undoRow" hidden class="text-sm">
-          <span role="status">Slides unidos.</span>
-          <button type="button" class="ml-2 rounded underline" data-action="slide-workspace#undoMerge">Desfazer</button>
-        </div>
-        <%= ui.btn "Unir ao próximo slide", type: :button, variant: :outline, data: { action: "slide-workspace#merge", slide_workspace_target: "mergeButton" } %>
-        <div class="grid items-start gap-4 md:grid-cols-2">
-          <div class="grid gap-3">
-            <label>Rótulo<input data-slide-workspace-target="label" data-action="input->slide-workspace#edit" class="block w-full rounded border border-border p-2"></label>
-            <label>Tipo<select data-slide-workspace-target="type" data-action="change->slide-workspace#edit" class="block w-full rounded border border-border p-2">
-              <%= options_for_select([["Introdução", "intro"], ["Estrofe", "verse"], ["Refrão", "chorus"], ["Ponte", "bridge"], ["Final", "outro"], ["Marcador", "label"]]) %>
-            </select></label>
-            <label>Linhas<textarea rows="6" data-slide-workspace-target="lines" data-action="input->slide-workspace#edit" class="block w-full rounded border border-border p-2"></textarea></label>
+          <div data-slide-workspace-target="undoRow" hidden class="slide-undo text-sm">
+            <span role="status">Slides unidos.</span>
+            <button type="button" class="slide-text-button" data-action="slide-workspace#undoMerge">Desfazer</button>
           </div>
-          <div aria-label="Prévia do slide" data-slide-workspace-target="preview" class="flex aspect-[4/3] items-center justify-center overflow-auto whitespace-pre-line rounded-md bg-foreground p-4 text-center text-background"></div>
+          <div data-slide-workspace-target="error" hidden class="text-sm text-destructive" role="alert">
+            A prévia não pôde ser atualizada.
+            <button type="button" class="slide-text-button" data-action="slide-workspace#refresh">Tentar novamente</button>
+          </div>
+        </div>
+
+        <div class="slide-editor">
+          <h3 class="text-sm font-semibold" data-slide-workspace-target="heading" aria-live="polite"></h3>
+          <div class="projection-screen slide-canvas" role="group" aria-label="Prévia do slide">
+            <div class="projection-rows" data-slide-workspace-target="preview"
+                 data-action="focusin->slide-workspace#beginTextEdit input->slide-workspace#editText focusout->slide-workspace#endTextEdit keydown.esc->slide-workspace#finishTextEdit"></div>
+          </div>
+          <div class="slide-formatting" role="group" aria-label="Formatação do texto">
+            <button type="button" class="slide-tool slide-bold" aria-label="Negrito" aria-pressed="false" data-slide-workspace-target="bold" data-action="slide-workspace#toggleBold">N</button>
+            <label class="slide-color">Cor <input type="color" data-slide-workspace-target="color" data-action="input->slide-workspace#setColor"></label>
+            <label class="slide-size">Tamanho
+              <select data-slide-workspace-target="size" data-action="change->slide-workspace#setSize">
+                <%= options_for_select(theme::FONT_SIZES.map { |size| ["#{size} pt", size] }, theme::FONT_SIZE) %>
+              </select>
+            </label>
+            <span class="text-xs text-muted-foreground" data-slide-workspace-target="formatHint">Toque ou clique na letra para editar.</span>
+          </div>
+
+          <div class="slide-editor-header">
+            <div class="flex items-center gap-1" role="group" aria-label="Ações do slide selecionado">
+              <button type="button" class="slide-tool" aria-label="Mover para trás" title="Mover para trás" data-slide-workspace-target="moveBack" data-action="slide-workspace#moveSelected" data-slide-workspace-offset-param="-1"><%= ui.icon "arrow-left", class: "size-4" %></button>
+              <button type="button" class="slide-tool" aria-label="Mover para frente" title="Mover para frente" data-slide-workspace-target="moveForward" data-action="slide-workspace#moveSelected" data-slide-workspace-offset-param="1"><%= ui.icon "arrow-right", class: "size-4" %></button>
+              <button type="button" class="slide-tool" aria-label="Duplicar slide" title="Duplicar slide" data-action="slide-workspace#duplicate"><%= ui.icon "square-2-stack", class: "size-4" %></button>
+              <button type="button" class="slide-tool" aria-label="Remover repetição" title="Remover repetição" data-slide-workspace-target="removeButton" data-action="slide-workspace#remove"><%= ui.icon "trash", class: "size-4" %></button>
+              <button type="button" class="slide-text-button" data-slide-workspace-target="mergeButton" data-action="slide-workspace#merge">Unir ao próximo slide</button>
+            </div>
+          </div>
+
+          <div hidden class="slide-pages" data-slide-workspace-target="pageControls" role="group" aria-label="Páginas da ocorrência">
+            <button type="button" class="slide-tool" aria-label="Página anterior" data-slide-workspace-target="previousPage" data-slide-workspace-offset-param="-1" data-action="slide-workspace#changePage"><%= ui.icon "chevron-left", class: "size-4" %></button>
+            <span data-slide-workspace-target="pageLabel" aria-live="polite"></span>
+            <button type="button" class="slide-tool" aria-label="Próxima página" data-slide-workspace-target="nextPage" data-slide-workspace-offset-param="1" data-action="slide-workspace#changePage"><%= ui.icon "chevron-right", class: "size-4" %></button>
+          </div>
         </div>
       </div>
     <% else %>
-      <p class="text-sm text-muted-foreground">Nenhum slide na sequência.</p>
+      <p class="p-4 text-sm text-muted-foreground sm:px-5">Nenhum slide na sequência. Adicione a letra e regenere os slides.</p>
     <% end %>
   <% end %>
 </turbo-frame>

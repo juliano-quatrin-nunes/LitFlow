@@ -1,5 +1,12 @@
 class Repertoire::Musics::SlideDecksController < ApplicationController
-  before_action :set_music
+  before_action :set_music, except: :projection
+
+  def projection
+    draft = params.permit(sequence: [], sections: [ [ :id, :label, :type, lines: [], style: %i[bold color size],
+      blocks: [ [ :type, lines: [], style: %i[bold color size] ] ] ] ])
+    sections = Array(draft[:sections]).map(&:to_h).select { |section| section["id"].present? }
+    render json: Slides::Projection.workspace(sections, Array(draft[:sequence]))
+  end
 
   def create
     preview_music = @music.dup

@@ -1,21 +1,28 @@
 <% step = @step || 1 %>
 <% url = music.persisted? ? repertoire_music_by_author_update_path(@route_author || music.author, music) : repertoire_musics_path %>
-<div class="mx-auto w-full max-w-5xl space-y-6">
+<div class="mx-auto w-full max-w-6xl space-y-6">
   <%= ui.breadcrumbs do %>
     <%= ui.breadcrumb "Músicas", url: repertoire_musics_path %>
     <%= ui.breadcrumb(music.persisted? ? music.title : "Nova música") %>
   <% end %>
 
-  <%= form_with model: music, url: url, class: "space-y-6", data: {
+  <%= form_with model: music, url: url, class: "song-workspace space-y-5", novalidate: true, data: {
         controller: "song-workspace", turbo_frame: "_top", song_workspace_initial_value: step,
-        song_workspace_new_value: music.new_record?, song_workspace_preview_value: preview_repertoire_musics_path(format: :json),
-        action: "submit->song-workspace#submit turbo:before-fetch-response->song-workspace#checkResponse turbo:fetch-request-error->song-workspace#saveFailed"
+        song_workspace_new_value: music.new_record?, song_workspace_keys_value: Repertoire::TranspositionService::SUPPORTED_KEYS.to_json, song_workspace_preview_value: preview_repertoire_musics_path(format: :json),
+        action: "submit->song-workspace#submit turbo:before-fetch-response->song-workspace#checkResponse turbo:fetch-request-error->song-workspace#saveFailed regenerate-slides:regenerated->song-workspace#regenerated"
       } do |form| %>
-    <%= ui.stepper do %>
-      <% ["Dados e cifra", "Revisar cifra", "Revisar slides"].each.with_index(1) do |label, number| %>
-        <%= ui.stepper_step label, status: (number == step ? :current : :pending), number: number %>
-      <% end %>
-    <% end %>
+    <nav aria-label="Etapas da música">
+      <ol class="song-steps">
+        <% ["Dados e cifra", "Revisar cifra", "Revisar slides"].each.with_index(1) do |label, number| %>
+          <%= tag.li aria: { current: ("step" if number == step) }, data: { song_workspace_target: "stepLink" } do %>
+            <%= tag.button type: "button", data: { action: "song-workspace#navigate", song_workspace_step_param: number } do %>
+              <span class="song-step-number" aria-hidden="true"><%= number %></span>
+              <span><%= label %></span>
+            <% end %>
+          <% end %>
+        <% end %>
+      </ol>
+    </nav>
 
     <% if music.errors.any? %>
       <div id="error_explanation" role="alert" class="rounded-md border border-destructive p-3">
@@ -30,11 +37,11 @@
           <div><h2 class="font-semibold">Dados da música</h2>
             <p class="text-sm text-muted-foreground">Identifique a música e a gravação de referência.</p></div>
           <div class="grid gap-4 sm:grid-cols-2">
-            <%= form.text_field :title, label: "Título", required: true %>
+            <%= form.text_field :title, label: "Título", required: true, data: { song_workspace_target: "title" } %>
             <%= form.choices :author_id, (music.author ? [[music.author.name, music.author.id]] : []),
                   { label: "Autor (opcional)", include_blank: "Sem autor" },
                   { required: false, data: { search: repertoire_authors_path(format: :json), new: repertoire_authors_path } } %>
-            <%= form.text_field :original_key, label: "Tom original", placeholder: "Ex.: D, G, Am", required: true %>
+            <%= form.text_field :original_key, label: "Tom original", placeholder: "Ex.: D, G, Am", required: true, data: { song_workspace_target: "key" } %>
             <%= form.text_field :youtube_url, label: "Link do YouTube", placeholder: "https://www.youtube.com/watch?v=..." %>
           </div>
         <% end %>
@@ -46,35 +53,35 @@
         <%= ui.card class: "space-y-3 p-4 md:p-6" do %>
           <div><label for="pasted_chart" class="font-semibold">Cifra e letra</label>
             <p class="text-sm text-muted-foreground">Cole os acordes sobre a letra ou uma cifra em ChordPro.</p></div>
-          <%= text_area_tag :pasted_chart, params.fetch(:pasted_chart) { music.chart_for_paste_field }, rows: 12, class: "w-full rounded-md border border-border bg-background p-3 font-mono", data: { song_workspace_target: "paste" } %>
+          <%= text_area_tag :pasted_chart, params.fetch(:pasted_chart) { music.chart_for_paste_field }, rows: 12, spellcheck: false, class: "w-full rounded-md border border-border bg-background p-3 font-mono", data: { song_workspace_target: "paste" } %>
         <% end %>
         <%= ui.btn "Revisar cifra", type: :button, data: { action: "song-workspace#review" } %>
       </div>
     <% end %>
 
     <%= tag.section hidden: step != 2, aria: { label: "Revisar cifra" }, tabindex: -1, data: { song_workspace_target: "panel", controller: "chordpro-review" } do %>
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid items-start gap-4 xl:grid-cols-2">
         <%= ui.card class: "space-y-3 p-4 md:p-6" do %>
-          <%= form.text_area :content_raw, label: "ChordPro — fonte editável", rows: 16, class: "w-full font-mono", data: { song_workspace_target: "source", chordpro_review_target: "source" } %>
-          <p class="text-sm text-muted-foreground"><code>[E]Um dia</code> coloca o acorde E sobre “Um”. Mova ou remova <code>[E]</code> para ajustar a posição.</p>
+          <p id="chordpro-hint" class="text-sm text-muted-foreground"><code>[D]Senhor</code> coloca o acorde D sobre “Senhor”. Mova o acorde entre colchetes para ajustar a posição.</p>
+          <%= form.text_area :content_raw, label: "ChordPro — fonte editável", rows: 12, spellcheck: false, aria: { describedby: "chordpro-hint" }, class: "w-full font-mono", data: { song_workspace_target: "source", chordpro_review_target: "source", action: "input->song-workspace#scheduleRefresh" } %>
           <div data-song-workspace-target="warnings"><%= render "import_warnings" %></div>
           <%= ui.btn "Atualizar prévia", variant: :outline, data: { action: "song-workspace#refresh" } %>
         <% end %>
         <%= ui.card class: "min-w-0 overflow-x-auto p-4 md:p-6" do %>
           <h2 class="mb-4 font-semibold">Prévia do músico</h2>
-          <div data-role="chordpro-preview" data-song-workspace-target="preview"><%= render "review_preview" %></div>
+          <div class="font-mono text-lg leading-relaxed" data-role="chordpro-preview" data-song-workspace-target="preview"><%= render "review_preview" %></div>
         <% end %>
       </div>
-      <div class="mt-4 flex flex-wrap gap-3">
+      <div class="song-workspace-actions">
         <%= ui.btn "Voltar aos dados", variant: :outline, data: { action: "song-workspace#details" } %>
-        <%= ui.btn "Salvar e revisar slides", type: :submit, name: "next_step", value: "slides" %>
+        <%= ui.btn "Salvar e revisar slides", type: :submit, name: "next_step", value: "slides", data: { song_workspace_target: "save" } %>
       </div>
     <% end %>
 
     <% if music.persisted? %>
       <%= tag.section hidden: step != 3, aria: { label: "Revisar slides" }, tabindex: -1, data: { song_workspace_target: "panel" } do %>
         <%= render "repertoire/musics/slide_decks/workspace", music: music %>
-        <div class="mt-4 flex flex-wrap gap-3">
+        <div class="song-workspace-actions">
           <%= ui.btn "Voltar à cifra", variant: :outline, data: { action: "song-workspace#returnToReview" } %>
           <%= ui.btn "Concluir e ver música", type: :submit, name: "next_step", value: "finish" %>
         </div>

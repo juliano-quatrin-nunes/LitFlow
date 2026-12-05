@@ -212,37 +212,7 @@
 
         <!-- Musician View -->
         <div data-music-view-mode-target="musician" class="md:p-8 p-4 font-mono text-lg leading-relaxed bg-card text-card-foreground overflow-x-auto min-h-[500px]">
-          <% @content_json.each do |section| %>
-            <div class="<%= cn(section["type"] == "label" ? "mb-2 mt-6 first:mt-0" : "mb-8 last:mb-0") %>">
-              <% if section["type"] == "label" %>
-                <div class="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em] border-b border-border pb-1 mb-3">
-                  <%= section["lines"].first["parts"].first["lyric"] %>
-                </div>
-              <% else %>
-                <% section["lines"].each do |line| %>
-                  <div class="whitespace-normal break-normal">
-                    <% if section["type"] == "intro" %>
-                      <% line["parts"].each do |part| %>
-                        <span class="inline-block text-accent-foreground font-bold text-sm mr-2"><%= part["chord"] %></span>
-                      <% end %>
-                    <% else %>
-                      <% Repertoire::WordSafeLine.call(line["parts"]).each do |word| %>
-                        <% if word[:space] %>
-                          <% if word[:chord].present? %>
-                            <span class="inline-flex flex-col align-bottom"><span data-role="space-chord" class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= word[:chord] %></span><span class="whitespace-pre"><%= word[:space] %></span></span>
-                          <% else %>
-                            <%= word[:space] %>
-                          <% end %>
-                        <% else %>
-                          <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom"><span class="inline-flex items-end"><% word[:segments].each do |segment| %><span class="inline-flex flex-col"><span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= segment[:chord] %></span><span class="text-foreground whitespace-pre"><%= segment[:lyric] %></span></span><% end %></span></span>
-                        <% end %>
-                      <% end %>
-                    <% end %>
-                  </div>
-                <% end %>
-              <% end %>
-            </div>
-          <% end %>
+          <%= render "musician_chart", sections: @content_json %>
         </div>
 
         <!-- Projection View -->

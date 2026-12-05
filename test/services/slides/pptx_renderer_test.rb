@@ -74,7 +74,7 @@ class Slides::PptxRendererTest < ActiveSupport::TestCase
   test "render_slides forwards a custom slide list directly to the python script" do
     custom_slides = [
       { "type" => "blank", "lines" => [] },
-      { "type" => "verse", "lines" => [ "alguma linha" ] },
+      { "type" => "verse", "lines" => [ { "text" => "ALGUMA LINHA", "bold" => false } ] },
       { "type" => "blank", "lines" => [] }
     ]
     captured_payload = nil
@@ -159,7 +159,7 @@ class Slides::PptxRendererTest < ActiveSupport::TestCase
   test "end-to-end: python renderer produces a valid PPTX from a blank-bookended setlist payload" do
     payload_slides = [
       { "type" => "blank", "lines" => [] },
-      { "type" => "verse", "lines" => [ "uma linha" ] },
+      { "type" => "verse", "lines" => [ { "text" => "UMA LINHA", "bold" => false } ] },
       { "type" => "blank", "lines" => [] }
     ]
 
@@ -184,7 +184,8 @@ class Slides::PptxRendererTest < ActiveSupport::TestCase
 
   def capture_payload_for_render(theme, slides)
     require "open3"
-    payload = { "theme" => theme, "slides" => slides }.to_json
+    pages = slides.flat_map { |section| Slides::Projection.pages_for(section, theme: theme) }
+    payload = { "theme" => theme, "slides" => pages }.to_json
     stdout, _stderr, status = Open3.capture3(
       "python3",
       Rails.root.join("bin/render_pptx.py").to_s,
