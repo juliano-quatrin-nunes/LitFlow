@@ -39,7 +39,8 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[Cº\]Um dia \[G\/B\]eu saí/
-    assert_select "[data-role=chordpro-preview] pre", text: /Um dia eu saí/
+    assert_select "[data-role=chordpro-preview] [data-lyric='Um']", text: /CºUm/
+    assert_select "[data-role=chordpro-preview] [data-lyric='eu']", text: /G\/Beu/
     assert_equal 0, Repertoire::Music.where(title: "Draft").count
   end
 
@@ -222,7 +223,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get repertoire_musics_url(q: music.title)
     assert_response :success
     assert_select "h2", text: music.title
-    
+
     other_music = repertoire_musics(:two)
     assert_select "h2", { text: other_music.title, count: 0 }
   end
@@ -275,7 +276,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get new_repertoire_music_url
 
     assert_response :success
-    assert_select ".stepper__item", count: 3
+    assert_select "nav[aria-label='Etapas da música'] button", count: 3
     assert_match "slides", response.body
   end
 
@@ -344,7 +345,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get repertoire_music_by_author_edit_url(music.author, music)
 
     assert_response :success
-    assert_select "[data-role=cifra-changed-banner]", false
+    assert_select "[data-role=cifra-changed-banner][hidden]"
   end
 
   test "Music update with changed content_raw does not overwrite slides_json or slide_sequence" do

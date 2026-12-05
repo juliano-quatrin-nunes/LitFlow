@@ -3,25 +3,8 @@
 
 Reads JSON from stdin, writes binary .pptx to stdout, errors to stderr.
 
-Payload shape:
-{
-  "theme": {
-    "aspect": [10.0, 7.5],
-    "bg": "#000000",
-    "text": "#FFFFFF",
-    "font": "Calibri",
-    "size": 42,
-    "h_align": "center",
-    "v_align": "middle",
-    "margins": 0.05,
-    "bold_section_types": ["chorus"]
-  },
-  "slides": [
-    {"type": "chorus", "lines": ["AMÉM", "AMÉM"]},
-    {"type": "verse",  "lines": ["Vem e eu mostrarei", "..."]},
-    {"type": "blank",  "lines": []}
-  ]
-}
+The input contains a theme and physical slides, each with a list of
+already wrapped lines. Each line specifies its text and whether it is bold.
 """
 import io
 import json
@@ -61,41 +44,12 @@ def add_blank_slide(prs, bg_color):
     return slide
 
 
-def apply_case(text, case_setting):
-    if case_setting == "upper_case":
-        return text.upper()
-    if case_setting == "lower_case":
-        return text.lower()
-    return text
-
-
-def wrap_at_spaces(line, max_chars):
-    words = line.split()
-    if not words:
-        return [""]
-    result = []
-    current = ""
-    for word in words:
-        candidate = f"{current} {word}" if current else word
-        if current and len(candidate) >= max_chars:
-            result.append(current)
-            current = word
-        else:
-            current = candidate
-    result.append(current)
-    return result
-
-
 def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
     slide = add_blank_slide(prs, bg_color)
 
     lines = entry.get("lines") or []
     if not lines:
         return  # Blank slide already has the background fill
-
-    case_setting = theme.get("case", "normal")
-    max_chars = int(theme.get("max_chars", 28))
-    lines = [wrapped for line in lines for wrapped in wrap_at_spaces(apply_case(str(line), case_setting), max_chars)]
 
     margin = float(theme.get("margins", 0.05))
     aspect_w, aspect_h = theme.get("aspect", [10.0, 7.5])
@@ -110,19 +64,22 @@ def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
     tf.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
     tf.vertical_anchor = v_align
 
-    bold = entry.get("type") in theme.get("bold_section_types", [])
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
     font_name = theme.get("font", "Calibri")
-    font_size = Pt(int(theme.get("size", 42)))
+    line_height = float(theme.get("line_height", 1.1))
 
     for index, line in enumerate(lines):
         paragraph = tf.paragraphs[0] if index == 0 else tf.add_paragraph()
         paragraph.alignment = h_align
+        paragraph.space_before = paragraph.space_after = Pt(0)
+        size = line.get("size", theme.get("size", 42))
+        paragraph.line_spacing = Pt(size * line_height)
         run = paragraph.add_run()
-        run.text = line
+        run.text = line["text"]
         run.font.name = font_name
-        run.font.size = font_size
-        run.font.bold = bold
-        run.font.color.rgb = text_color
+        run.font.size = Pt(size)
+        run.font.bold = line["bold"]
+        run.font.color.rgb = hex_to_rgb(line["color"]) if "color" in line else text_color
 
 
 def render(payload):

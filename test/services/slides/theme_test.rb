@@ -2,7 +2,7 @@ require "test_helper"
 
 class Slides::ThemeTest < ActiveSupport::TestCase
   test "exposes VERSION constant" do
-    assert_equal "v1.2", Slides::Theme::VERSION
+    assert_equal "v1.3", Slides::Theme::VERSION
   end
 
   test "V1 has the expected appearance constants" do

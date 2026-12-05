@@ -1,36 +1,68 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["panel", "paste", "source", "preview", "warnings", "failure", "group"]
-  static values = { initial: Number, new: Boolean, preview: String }
+  static targets = ["panel", "stepLink", "paste", "source", "preview", "warnings", "failure", "group", "save", "title", "key"]
+  static values = { initial: Number, new: Boolean, preview: String, keys: Array }
 
   connect() {
     this.step = this.initialValue
     this.convertedPaste = this.newValue && this.step === 1 ? null : this.pasteTarget.value
-    this.convertedSource = this.sourceTarget.value
+    this.convertedSource = this.previewedSource = this.sourceTarget.value
+    this.slideSource = this.sourceTarget.value
+    this.navigation = 0
     this.show(this.step, this.step > 1)
   }
 
   disconnect() {
+    clearTimeout(this.refreshTimer)
     this.request?.abort()
   }
 
-  details() { this.show(1) }
-  returnToReview() { this.show(2) }
+  navigate(event) { this.go(event.params.step) }
+  details() { this.go(1) }
+  returnToReview() { this.go(2) }
+  review() { this.go(2) }
 
-  async review() {
+  async go(number) {
+    const navigation = ++this.navigation
+    if (number === this.step) return
+    if (number === 1) return this.show(1)
     if (!this.detailsValid()) return
     if (this.convertedPaste !== this.pasteTarget.value) {
       if (this.sourceTarget.value !== this.convertedSource &&
           !window.confirm("Substituir a cifra revisada pela nova conversão?")) return
-      if (!await this.fetchPreview(true)) return
+      if (!await this.fetchPreview(true) || navigation !== this.navigation) return
     }
-    this.show(2)
+
+    if (number === 3 && this.newValue) {
+      this.show(2, false)
+      this.element.requestSubmit(this.saveTarget)
+      return
+    }
+
+    this.show(number)
+    if (number === 2 && this.previewedSource !== this.sourceTarget.value) this.refresh()
+    if (number === 3) this.updateSlideWarning()
   }
 
-  refresh() { return this.fetchPreview(false) }
+  scheduleRefresh() {
+    const lines = this.sourceTarget.value.split("\n")
+    this.warningsTarget.querySelectorAll("button[data-chordpro-review-line-param]").forEach(button => {
+      const line = Number(button.dataset.chordproReviewLineParam) - 1
+      button.closest("[data-role=import-warning]").hidden =
+        lines[line] !== "[" + button.dataset.chordproReviewTextParam.trim() + "]"
+    })
+    clearTimeout(this.refreshTimer)
+    this.refreshTimer = setTimeout(() => this.refresh(), 220)
+  }
+
+  refresh() {
+    clearTimeout(this.refreshTimer)
+    if (this.step === 2) return this.fetchPreview(false)
+  }
 
   async fetchPreview(convert) {
+    clearTimeout(this.refreshTimer)
     this.request?.abort()
     const request = new AbortController()
     this.request = request
@@ -39,6 +71,7 @@ export default class extends Controller {
     const payload = { repertoire_music: { content_raw: source } }
     if (convert) payload.pasted_chart = pasted
     this.failureTarget.hidden = true
+    this.previewTarget.setAttribute("aria-busy", "true")
     try {
       const response = await fetch(this.previewValue, {
         method: "POST", signal: request.signal,
@@ -57,6 +90,7 @@ export default class extends Controller {
         this.convertedSource = result.source
         this.warningsTarget.innerHTML = result.warnings
       }
+      this.previewedSource = result.source
       this.previewTarget.innerHTML = result.preview
       return true
     } catch (error) {
@@ -65,7 +99,16 @@ export default class extends Controller {
         this.failureTarget.hidden = false
       }
       return false
+    } finally {
+      if (this.request === request) this.previewTarget.removeAttribute("aria-busy")
     }
+  }
+
+  regenerated(event) { this.slideSource = event.detail.source }
+
+  updateSlideWarning() {
+    const banner = this.element.querySelector("[data-role=cifra-changed-banner]")
+    if (banner) banner.hidden = banner.dataset.stale !== "true" && this.sourceTarget.value === this.slideSource
   }
 
   checkResponse(event) {
@@ -79,36 +122,41 @@ export default class extends Controller {
   }
 
   submit(event) {
-    if (this.step !== 1) return
-    event.preventDefault()
-    this.review()
+    if (this.step === 1) {
+      event.preventDefault()
+      this.review()
+    } else if (!this.detailsValid()) {
+      event.preventDefault()
+    }
   }
 
   detailsValid() {
-    let firstInvalid
+    this.titleTarget.setCustomValidity(this.titleTarget.value.trim() ? "" : "Informe o título da música.")
+    this.keyTarget.setCustomValidity(this.keysValue.includes(this.keyTarget.value.trim()) ? "" : "Informe um tom válido, como D, G ou Am.")
+
+    let firstMissingGroup
     if (this.newValue) {
       for (const group of this.groupTargets) {
         const missing = !group.querySelector("input:checked")
         group.querySelector("[role=alert]").hidden = !missing
         group.setAttribute("aria-invalid", String(missing))
-        if (missing) firstInvalid ||= group.querySelector("input[type=checkbox]")
+        if (missing) firstMissingGroup ||= group.querySelector("input[type=checkbox]")
       }
     }
-    if (!this.element.reportValidity()) return false
-    firstInvalid?.focus()
-    return !firstInvalid
+    if (this.element.checkValidity() && !firstMissingGroup) return true
+    this.show(1, false)
+    if (this.element.reportValidity()) firstMissingGroup?.focus()
+    return false
   }
 
   show(number, focus = true) {
     this.step = number
     this.panelTargets.forEach((panel, index) => { panel.hidden = index + 1 !== number })
-    this.element.querySelectorAll(".stepper__item").forEach((item, index) => {
-      const step = index + 1
-      for (const status of ["current", "pending", "completed"]) item.classList.remove("stepper__item-" + status)
-      item.classList.add("stepper__item-" + (step === number ? "current" : step < number ? "completed" : "pending"))
-      if (step === number) item.setAttribute("aria-current", "step")
+    this.stepLinkTargets.forEach((item, index) => {
+      if (index + 1 === number) item.setAttribute("aria-current", "step")
       else item.removeAttribute("aria-current")
     })
-    if (focus) this.panelTargets[number - 1]?.focus()
+    if (focus) this.panelTargets[number - 1]?.focus({ preventScroll: true })
+    if (focus) this.element.scrollIntoView({ block: "start" })
   }
 }
