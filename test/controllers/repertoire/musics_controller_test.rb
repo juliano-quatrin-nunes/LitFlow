@@ -44,6 +44,18 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, Repertoire::Music.where(title: "Draft").count
   end
 
+  test "review keeps a terminal chord above the end of its lyric" do
+    sign_in_as users(:user)
+    post preview_repertoire_musics_url, params: {
+      pasted_chart: "[A]Christe eleison[G]",
+      repertoire_music: { title: "Kyrie", original_key: "D" }
+    }
+
+    assert_response :success
+    assert_select "[data-role=chordpro-preview] [data-lyric='Christe'] .text-accent-foreground", text: "A"
+    assert_select "[data-role=chordpro-preview] [data-lyric='eleison'] .text-accent-foreground", text: "G"
+  end
+
   test "review exposes a treat-as-lyrics action and saving preserves the correction" do
     sign_in_as users(:user)
     author = repertoire_authors(:padre_jonas)

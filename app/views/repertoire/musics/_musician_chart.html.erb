@@ -21,7 +21,7 @@
                   <%= word[:space] %>
                 <% end %>
               <% else %>
-                <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom"><span class="inline-flex items-end"><% word[:segments].each do |segment| %><span class="inline-flex flex-col"><span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= segment[:chord] %></span><span class="text-foreground whitespace-pre"><%= segment[:lyric] %></span></span><% end %></span></span>
+                <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom"><span class="inline-flex items-end"><% word[:segments].each do |segment| %><span class="inline-flex flex-col"><span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= segment[:chord] %></span><span class="min-h-[1lh] text-foreground whitespace-pre"><%= segment[:lyric] %></span></span><% end %></span></span>
               <% end %>
             <% end %>
           <% end %>

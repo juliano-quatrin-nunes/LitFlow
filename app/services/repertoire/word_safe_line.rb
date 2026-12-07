@@ -26,7 +26,14 @@ module Repertoire
           { text: text, segments: segments }
         end
       end
-      tokens << { text: "", segments: [ { lyric: "", chord: chords[lyrics.length].join(" ") } ] } if chords[lyrics.length].any?
+      if chords[lyrics.length].any?
+        terminal = { lyric: "", chord: chords[lyrics.length].join(" ") }
+        if tokens.last[:segments]
+          tokens.last[:segments] << terminal
+        else
+          tokens << { text: "", segments: [ terminal ] }
+        end
+      end
       tokens
     end
   end
