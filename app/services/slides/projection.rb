@@ -21,36 +21,76 @@ module Slides
     end
 
     def self.groups_for(block, block_index, theme, limit)
-      style = style_for(block, theme)
-      size = style.fetch("size")
-      max_chars = theme.fetch("max_chars") * theme.fetch("size") / size
+      base = style_for(block, theme)
+      styles = Array(block["styled_lines"]).index_by { |entry| entry["line"].to_i }
       Array(block["lines"]).each_with_index.flat_map do |line, line_index|
-        text = case theme.fetch("case")
-        when "upper_case" then line.to_s.upcase
-        when "lower_case" then line.to_s.downcase
-        else line.to_s
+        location = { "block" => block_index, "source_line" => line_index }
+        runs = Array(styles.dig(line_index, "runs"))
+        rows = if runs.present? && runs.pluck("text").join == line
+          capacity = theme.fetch("max_chars") * theme.fetch("size")
+          styled_rows(runs, base, capacity, theme.fetch("case"))
+        else
+          max_chars = theme.fetch("max_chars") * theme.fetch("size") / base.fetch("size")
+          Paginator.wrap(apply_case(line, theme.fetch("case")), max_chars: max_chars).map do |text|
+            base.merge("text" => text)
+          end
         end
-        rows = Paginator.wrap(text, max_chars: max_chars).map do |row|
-          style.merge("text" => row, "block" => block_index, "source_line" => line_index)
+        paginate_rows(rows.map { |row| row.merge(location) }, limit)
+      end
+    end
+
+    def self.styled_rows(runs, base, capacity, letter_case)
+      runs = runs.map { |run| normalize_style(run, base).merge("text" => apply_case(run.fetch("text", ""), letter_case)) }
+      StyledLine.wrap(runs, capacity: capacity).map do |row|
+        base.merge("text" => row.pluck("text").join, "size" => row.pluck("size").max || base.fetch("size"), "runs" => row)
+      end
+    end
+
+    def self.paginate_rows(rows, limit)
+      groups = [ [] ]
+      used = 0
+      rows.each do |row|
+        size = row.fetch("size")
+        if used + size > limit
+          groups << []
+          used = 0
         end
-        rows.each_slice(limit / size).to_a
+        groups.last << row
+        used += size
+      end
+      groups
+    end
+
+    def self.apply_case(line, letter_case)
+      case letter_case
+      when "upper_case" then line.to_s.upcase
+      when "lower_case" then line.to_s.downcase
+      else line.to_s
       end
     end
 
     def self.style_for(block, theme)
-      style = block["style"] || {}
-      bold = style["bold"]
-      bold = theme.fetch("bold_section_types").include?(block["type"]) unless bold == true || bold == false
-      color = style["color"].to_s
-      color = theme.fetch("text") unless color.match?(/\A#[0-9a-f]{6}\z/i)
-      size = style["size"].to_i
-      size = theme.fetch("size") unless Theme::V1::FONT_SIZES.include?(size)
+      defaults = {
+        "bold" => theme.fetch("bold_section_types").include?(block["type"]),
+        "italic" => false,
+        "color" => theme.fetch("text"),
+        "size" => theme.fetch("size")
+      }
+      normalize_style(block["style"] || {}, defaults)
+    end
 
-      { "bold" => bold, "color" => color, "size" => size }
+    def self.normalize_style(style, defaults)
+      color = style["color"].to_s
+      size = style["size"].to_i
+      defaults.merge(
+        style.slice("bold", "italic").select { |_, value| value == true || value == false },
+        color.match?(/\A#[0-9a-f]{6}\z/i) ? { "color" => color } : {},
+        Theme::V1::FONT_SIZES.include?(size) ? { "size" => size } : {}
+      )
     end
 
     def self.blocks_for(section)
-      section["blocks"].presence || [ section.slice("type", "lines", "style") ]
+      section["blocks"].presence || [ section.slice("type", "lines", "style", "styled_lines") ]
     end
 
     def self.merge(first, second)

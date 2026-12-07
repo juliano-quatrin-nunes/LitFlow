@@ -27,41 +27,54 @@
     @apply mt-4 flex flex-wrap justify-end gap-2 border-t border-border py-3;
   }
 
+  .slide-workspace {
+    container-type: inline-size;
+  }
+
   .slide-strip {
     @apply flex items-start gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-2 pt-3 sm:px-5;
     scroll-padding-inline: 1rem;
   }
 
   .slide-thumb {
-    @apply relative w-32 shrink-0 sm:w-40;
+    @apply w-36 shrink-0 rounded-lg border border-border bg-background p-1;
   }
 
-  .slide-thumb-select {
-    @apply block w-full rounded-lg border border-border bg-background p-1 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary;
-  }
-
-  .slide-thumb-select[aria-pressed="true"] {
+  .slide-thumb:has(.slide-thumb-select[aria-pressed="true"]) {
     @apply border-primary bg-primary/10 text-primary ring-1 ring-primary;
   }
 
+  .slide-thumb-select {
+    @apply block w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary;
+  }
+
+  .slide-thumb-footer {
+    @apply flex items-center gap-0.5;
+  }
+
   .slide-thumb-caption {
-    @apply flex min-h-8 items-center px-1.5 pr-9 text-xs font-medium tabular-nums;
+    @apply flex min-w-0 flex-1 items-center px-1.5 text-xs font-medium tabular-nums;
+  }
+
+  .slide-thumb-caption[data-suggested]::after {
+    content: "";
+    @apply ml-1.5 size-1.5 rounded-full bg-primary;
+  }
+
+  .slide-thumb-footer .slide-tool {
+    @apply h-10 w-9;
   }
 
   .slide-drag-handle {
-    @apply absolute bottom-1 right-1 grid h-8 w-9 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:text-foreground;
+    @apply grid h-10 w-7 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:text-foreground;
   }
 
   .slide-notices {
-    @apply grid gap-2 px-4 sm:px-5;
+    @apply mt-3 grid gap-2;
   }
 
   .slide-suggestion {
     @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-primary/30 bg-primary/6 p-2.5 pl-3;
-  }
-
-  .slide-suggestion {
-    scroll-margin-block-start: 5.25rem;
   }
 
   .slide-suggestion-actions {
@@ -80,11 +93,6 @@
     .slide-suggestion-actions button {
       @apply px-2 text-xs;
     }
-  }
-
-  .slide-suggestion:not([hidden]),
-  .slide-undo:not([hidden]) {
-    @apply mt-2;
   }
 
   .slide-undo {
@@ -107,45 +115,79 @@
   }
 
   .slide-editor {
-    @apply mx-auto max-w-[37rem] px-4 pb-4 pt-3 sm:px-5 sm:pb-5;
+    @apply mx-auto w-full min-w-0 max-w-[42rem] px-4 pb-4 pt-3 sm:px-5 sm:pb-5;
   }
 
-  .slide-editor-header,
-  .slide-formatting {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+  @container (min-width: 42rem) {
+    .slide-layout {
+      @apply grid grid-cols-[10.5rem_minmax(0,1fr)] gap-2 border-t border-border;
+    }
+
+    .slide-strip {
+      @apply flex-col items-stretch gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain border-r border-border bg-muted/40 p-3;
+      max-height: clamp(24rem, 69svh, 44rem);
+      scroll-padding-block: 0.75rem;
+    }
+
+    .slide-thumb {
+      @apply w-full;
+    }
+
+    .slide-editor {
+      @apply p-5;
+    }
   }
 
-  .slide-editor-header {
-    @apply justify-between;
-  }
-
-  .slide-formatting {
-    @apply mt-2 border-b border-border pb-2;
+  .slide-formatting:not([hidden]) {
+    @apply fixed z-50 m-0 flex max-w-[calc(100vw-1rem)] items-center rounded-lg border border-border bg-card p-0.5 text-card-foreground shadow-md;
+    inset: auto;
   }
 
   .slide-tool {
     @apply grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40;
   }
 
-  .slide-bold {
-    @apply border border-border font-bold;
+  .slide-format-group {
+    @apply flex shrink-0 items-center px-0.5;
   }
 
-  .slide-bold[aria-pressed="true"] {
-    @apply border-primary bg-primary/10 text-primary;
+  .slide-format-group + .slide-format-group {
+    @apply border-l border-border;
   }
 
-  .slide-color,
+  .slide-formatting .slide-tool {
+    @apply size-8 rounded;
+  }
+
+  .slide-formatting .slide-tool[aria-pressed="true"] {
+    @apply bg-primary/12 text-primary;
+  }
+
+  .slide-color-swatch {
+    @apply size-3.5 rounded-full border border-foreground/50;
+    background: var(--swatch);
+  }
+
   .slide-size {
-    @apply flex min-h-10 items-center gap-1.5 rounded-md border border-border px-2 text-xs;
+    @apply gap-1 px-1.5 text-xs tabular-nums;
   }
 
-  .slide-color input {
-    @apply size-7 cursor-pointer;
+  .slide-type-symbol {
+    @apply font-medium text-muted-foreground;
   }
 
   .slide-size select {
-    @apply min-h-9 bg-transparent;
+    @apply min-h-8 bg-transparent focus-visible:outline-2 focus-visible:outline-primary;
+  }
+
+  @media (pointer: coarse) {
+    .slide-formatting .slide-tool {
+      @apply size-9;
+    }
+
+    .slide-size select {
+      @apply min-h-9;
+    }
   }
 
   .slide-canvas {
@@ -193,10 +235,20 @@
   }
 
   .projection-text[data-editing] {
+    text-transform: var(--projection-case, none);
     white-space: pre-wrap;
   }
 
-  .slide-pages {
-    @apply flex items-center justify-center gap-2 pt-1 text-sm tabular-nums text-muted-foreground;
+  .projection-run {
+    font-size: calc(var(--row-size) * var(--projection-unit));
+    line-height: 1;
+  }
+
+  .slide-page-select {
+    @apply flex min-h-8 items-center gap-1.5 text-sm tabular-nums text-muted-foreground;
+  }
+
+  .slide-page-select select {
+    @apply rounded border border-border bg-background px-1.5 py-1 text-foreground;
   }
 }

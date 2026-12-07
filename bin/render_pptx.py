@@ -4,7 +4,7 @@
 Reads JSON from stdin, writes binary .pptx to stdout, errors to stderr.
 
 The input contains a theme and physical slides, each with a list of
-already wrapped lines. Each line specifies its text and whether it is bold.
+already wrapped lines. A line can contain multiple styled text runs.
 """
 import io
 import json
@@ -74,12 +74,14 @@ def render_slide(prs, theme, entry, bg_color, text_color, h_align, v_align):
         paragraph.space_before = paragraph.space_after = Pt(0)
         size = line.get("size", theme.get("size", 42))
         paragraph.line_spacing = Pt(size * line_height)
-        run = paragraph.add_run()
-        run.text = line["text"]
-        run.font.name = font_name
-        run.font.size = Pt(size)
-        run.font.bold = line["bold"]
-        run.font.color.rgb = hex_to_rgb(line["color"]) if "color" in line else text_color
+        for fragment in line.get("runs") or [line]:
+            run = paragraph.add_run()
+            run.text = fragment["text"]
+            run.font.name = font_name
+            run.font.size = Pt(fragment.get("size", size))
+            run.font.bold = fragment["bold"]
+            run.font.italic = fragment.get("italic", False)
+            run.font.color.rgb = hex_to_rgb(fragment["color"]) if "color" in fragment else text_color
 
 
 def render(payload):

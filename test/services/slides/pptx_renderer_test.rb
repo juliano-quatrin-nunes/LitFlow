@@ -170,6 +170,32 @@ class Slides::PptxRendererTest < ActiveSupport::TestCase
     assert_equal "PK", binary[0, 2], "expected the renderer to output a zip (PPTX) file"
   end
 
+  test "exports the selected word as a styled run and keeps the remaining text at the theme defaults" do
+    section = {
+      "type" => "verse", "lines" => [ "Senhor que viestes salvar" ],
+      "styled_lines" => [
+        { "line" => 0, "runs" => [
+          { "text" => "Senhor", "bold" => true, "italic" => true, "color" => "#F3B94C", "size" => 48 },
+          { "text" => " que viestes salvar" }
+        ] }
+      ]
+    }
+    physical = Slides::Projection.pages_for(section).sole
+    assert_equal [ "SENHOR QUE VIESTES SALVAR" ], physical["lines"].pluck("text")
+    binary = capture_payload_for_render(Slides::Theme::V1.to_h, [ section ])
+    require "zip"
+
+    Zip::File.open_buffer(StringIO.new(binary)) do |zip|
+      xml = Nokogiri::XML(zip.read("ppt/slides/slide1.xml"))
+      runs = xml.xpath("//a:p/a:r", "a" => "http://schemas.openxmlformats.org/drawingml/2006/main")
+      assert_equal [ "SENHOR", " QUE VIESTES SALVAR" ], runs.map { |run| run.at_xpath("./a:t").text }
+      assert_equal [ "1", "0" ], runs.map { |run| run.at_xpath("./a:rPr")["b"] }
+      assert_equal [ "1", "0" ], runs.map { |run| run.at_xpath("./a:rPr")["i"] }
+      assert_equal [ "4800", "4200" ], runs.map { |run| run.at_xpath("./a:rPr")["sz"] }
+      assert_equal [ "F3B94C", "FFFFFF" ], runs.map { |run| run.at_xpath(".//a:srgbClr")["val"] }
+    end
+  end
+
   test "raises Slides::RenderError with stderr on non-zero exit" do
     error = assert_raises(Slides::RenderError) do
       stub_open3([ "", "boom: missing dep", failure_status ]) do

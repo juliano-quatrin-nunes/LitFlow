@@ -13,10 +13,12 @@ export default class SlideSectionsController extends Controller {
       const blocks = Array.from(card.querySelectorAll("[data-slide-block]"), (block, index) => {
         const original = section.blocks?.[index] || section
         const text = block.querySelector('[data-slide-section-editor-target="linesField"]').value
+        const lines = text ? text.split("\n") : []
         return {
           type: block.querySelector('[data-slide-section-editor-target="typeField"]').value,
-          lines: text ? text.split("\n") : [],
-          style: original.style
+          lines,
+          style: original.style,
+          styled_lines: original.styled_lines?.filter(({ line }) => lines[line] === original.lines[line])
         }
       })
       const label = card.querySelector('[data-slide-section-editor-target="labelField"]').value

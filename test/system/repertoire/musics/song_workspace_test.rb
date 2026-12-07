@@ -92,17 +92,33 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     go_to_step "Revisar slides"
 
     assert_selector STRIP, count: 2
-    click_button "Duplicar slide"
+    find("button[aria-label='Duplicar slide 1']").click
     assert_selector STRIP, count: 3
-    click_button "Mover para frente"
-    assert_selector "#{STRIP}[aria-pressed='true']", text: "3"
+    find("#{STRIP}[aria-pressed='true']").send_keys([ :alt, :arrow_down ])
+    assert_selector ".slide-thumb[data-index='2'] #{STRIP}[aria-pressed='true']"
+    assert_selector "button[aria-label='Excluir cópia do slide 3']"
+    assert_no_selector "button[aria-label='Excluir cópia do slide 1']"
 
     field = find("#{SCREEN} [contenteditable]")
     field.click
     page.execute_script("getSelection().selectAllChildren(arguments[0])", field)
     field.send_keys("Texto manual")
-    find("button[aria-label='Negrito']").click
-    select "48 pt", from: "Tamanho"
+    assert_no_selector "[aria-label='Formatação da seleção']"
+    page.execute_script(<<~JS, field)
+      const range = new Range()
+      range.setStart(arguments[0].firstChild, 0)
+      range.setEnd(arguments[0].firstChild, 5)
+      getSelection().removeAllRanges()
+      getSelection().addRange(range)
+    JS
+    assert_selector "[aria-label='Formatação da seleção']"
+    field.send_keys([ :control, "b" ], [ :control, "i" ])
+    assert_selector "button[aria-label='Negrito'][aria-pressed='true']"
+    assert_selector "button[aria-label='Itálico'][aria-pressed='true']"
+    select "48 pt", from: "Tamanho da fonte"
+    find("button[aria-label='Dourado']").click
+    find("#{STRIP}[aria-pressed='true']").click
+    assert_no_selector "[aria-label='Formatação da seleção']"
     assert_selector "#{SCREEN} .projection-row", text: "TEXTO MANUAL"
     assert_selector STRIP, text: "TEXTO MANUAL", count: 2
     go_to_step "Dados e cifra"
@@ -115,8 +131,13 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_current_path repertoire_music_by_author_show_path(music.author, music)
     assert_equal paste, music.pasted_chart
     assert_equal %w[verse_1 verse_2 verse_1], music.slide_deck.slide_sequence
-    assert_equal [ "Texto manual" ], music.slide_deck.slides_json.first.fetch("lines")
-    assert_equal({ "bold" => true, "size" => 48 }, music.slide_deck.slides_json.first.fetch("style"))
+    assert_equal [ "TEXTO MANUAL" ], music.slide_deck.slides_json.first.fetch("lines")
+    assert_equal [
+      { "line" => 0, "runs" => [
+        { "text" => "TEXTO", "bold" => true, "italic" => true, "size" => 48, "color" => "#F3B94C" },
+        { "text" => " MANUAL" }
+      ] }
+    ], music.slide_deck.slides_json.first.fetch("styled_lines")
   end
 
   private
