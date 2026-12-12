@@ -12,7 +12,7 @@ class Repertoire::MusicCifraRenderer
   def render(payload, script_path)
     # Ensure script is executable
     full_script_path = Rails.root.join(script_path)
-    
+
     # In production/CI we might use a specific python path
     python_path = ENV["PYTHON_PATH"] || "python3"
 

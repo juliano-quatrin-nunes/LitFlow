@@ -10,7 +10,7 @@ class GenerateMusicCifraJobTest < ActiveJob::TestCase
 
   test "generates and attaches PDF and DOCX on cache miss" do
     target_key = "G"
-    
+
     assert_nothing_raised do
       GenerateMusicCifraJob.perform_now(@music.id, target_key, format: :pdf)
     end
@@ -24,7 +24,7 @@ class GenerateMusicCifraJobTest < ActiveJob::TestCase
   test "skips generation on cache hit for pdf" do
     target_key = "G"
     fingerprint = Digest::SHA1.hexdigest("#{@music.content_json.to_json}-#{target_key}-v1")
-    
+
     @music.cifra_pdf.attach(io: StringIO.new("%PDF-1.4"), filename: "test.pdf", content_type: "application/pdf")
     @music.cifra_docx.attach(io: StringIO.new("PK"), filename: "test.docx", content_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     @music.update!(cifra_fingerprint: fingerprint)
@@ -40,7 +40,7 @@ class GenerateMusicCifraJobTest < ActiveJob::TestCase
   test "skips generation on cache hit for docx" do
     target_key = "G"
     fingerprint = Digest::SHA1.hexdigest("#{@music.content_json.to_json}-#{target_key}-v1")
-    
+
     @music.cifra_pdf.attach(io: StringIO.new("%PDF-1.4"), filename: "test.pdf", content_type: "application/pdf")
     @music.cifra_docx.attach(io: StringIO.new("PK"), filename: "test.docx", content_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     @music.update!(cifra_fingerprint: fingerprint)

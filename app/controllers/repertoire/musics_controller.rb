@@ -14,7 +14,7 @@ module Repertoire
 
     def show
       @saved_music = Current.user&.saved_musics&.find_by(music: @music)
-      
+
       if params[:setlist_id].present? && authenticated?
         @context_setlist = Current.user.setlists.find_by(id: params[:setlist_id])
         @context_setlist_item = @context_setlist&.items&.find_by(item: @music)

@@ -4,13 +4,13 @@ class AddMusicToSetlistTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:user)
     post session_path, params: { email_address: @user.email_address, password: "password" }
-    
+
     @setlist = Setlist.create!(
       user: @user,
       name: "Missa Teste",
       setlist_type: "missa"
     )
-    
+
     @music = repertoire_musics(:one) # assuming we have a music fixture
   end
 

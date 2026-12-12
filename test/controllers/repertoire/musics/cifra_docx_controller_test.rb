@@ -11,7 +11,7 @@ class Repertoire::Musics::CifraDocxControllerTest < ActionDispatch::IntegrationT
   end
 
   test "show enqueues job and returns turbo stream when cache miss" do
-    assert_enqueued_with(job: GenerateMusicCifraJob, args: [@music.id, "G", { format: :docx }]) do
+    assert_enqueued_with(job: GenerateMusicCifraJob, args: [ @music.id, "G", { format: :docx } ]) do
       get repertoire_music_cifra_docx_path(author_slug: @author.slug, id: @music.slug), params: { key: "G" }, as: :turbo_stream
     end
 

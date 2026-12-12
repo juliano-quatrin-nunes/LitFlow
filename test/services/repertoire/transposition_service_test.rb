@@ -43,7 +43,7 @@ class Repertoire::TranspositionServiceTest < ActiveSupport::TestCase
     # G/B -> A/C#
     # Am7 -> Bm7
     # F -> G
-    expected_chords = ["D", "A/C#", "Bm7", "G"]
+    expected_chords = [ "D", "A/C#", "Bm7", "G" ]
     actual_chords = result[0]["lines"].flat_map { |l| l["parts"].map { |p| p["chord"] } }
 
     assert_equal expected_chords, actual_chords
@@ -56,7 +56,7 @@ class Repertoire::TranspositionServiceTest < ActiveSupport::TestCase
     # G/B -> F#/A#
     # Am7 -> G#m7
     # F -> E
-    expected_chords = ["B", "F#/A#", "G#m7", "E"]
+    expected_chords = [ "B", "F#/A#", "G#m7", "E" ]
     actual_chords = result[0]["lines"].flat_map { |l| l["parts"].map { |p| p["chord"] } }
 
     assert_equal expected_chords, actual_chords
@@ -71,7 +71,7 @@ class Repertoire::TranspositionServiceTest < ActiveSupport::TestCase
         ]
       }
     ].map(&:with_indifferent_access)
-    # E + 5 semitones (C to F) = A. 
+    # E + 5 semitones (C to F) = A.
     result = Repertoire::TranspositionService.call(input, "C", "F")
     assert_equal "A", result[0]["lines"][0]["parts"][0]["chord"]
 
