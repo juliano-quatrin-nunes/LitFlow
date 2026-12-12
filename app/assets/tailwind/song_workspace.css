@@ -3,24 +3,144 @@
     scroll-margin-top: 5.25rem;
   }
 
-  .song-steps {
-    @apply grid grid-cols-3 gap-2;
+  .song-workspace-nav {
+    @apply flex flex-wrap gap-2 border-b border-border pb-2;
   }
 
-  .song-steps button {
-    @apply flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card px-2 py-2.5 text-center text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:gap-2.5 sm:p-3 sm:text-sm;
+  .song-workspace-nav button {
+    @apply min-h-10 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary;
   }
 
-  .song-step-number {
-    @apply grid size-6 shrink-0 place-items-center rounded-full border border-border text-xs tabular-nums;
+  .song-workspace-nav [aria-current="true"] {
+    @apply bg-muted text-foreground;
   }
 
-  .song-steps [aria-current="step"] button {
-    @apply border-primary bg-primary/8 text-primary;
+  .chart-editor {
+    @apply min-w-0 scroll-mt-20;
   }
 
-  .song-steps [aria-current="step"] .song-step-number {
-    @apply border-primary bg-primary text-primary-foreground;
+  .chart-header,
+  .chart-footer {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+
+  .chart-header {
+    @apply border-b border-border px-4 py-3 sm:px-8;
+  }
+
+  .chart-body {
+    @apply px-4 py-4 md:px-8 md:py-6;
+  }
+
+  .chart-options {
+    @apply relative;
+  }
+
+  .chart-options summary {
+    @apply grid size-10 cursor-pointer list-none place-items-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary;
+  }
+
+  .chart-options summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chart-options button {
+    @apply absolute end-0 z-20 min-h-10 w-max rounded-md border border-border bg-popover px-3 text-left text-sm text-popover-foreground shadow-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary;
+  }
+
+  .chart-sheet {
+    @apply overflow-x-auto;
+  }
+
+  .chart-sheet:not(:empty) {
+    @apply pb-3;
+  }
+
+  .chart-line {
+    @apply relative rounded-sm;
+  }
+
+  .chart-line [data-chart-position] {
+    cursor: text;
+  }
+
+  .chart-line :is([data-chart-chord], [data-chart-edit]) {
+    @apply cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  }
+
+  .chart-line [data-chart-chord] {
+    @apply relative hover:bg-primary/10;
+  }
+
+  .chart-line [data-chart-chord]::after {
+    content: "";
+    position: absolute;
+    inset: -0.35rem 0;
+  }
+
+  .chart-line-edit {
+    @apply pointer-events-none absolute end-0 top-0 grid size-8 place-items-center bg-card text-muted-foreground opacity-0 hover:text-foreground;
+  }
+
+  .chart-line:focus-within .chart-line-edit {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chart-line:hover .chart-line-edit,
+    .chart-line:focus-within .chart-line-edit {
+      @apply pointer-events-auto opacity-100;
+    }
+  }
+
+  .chart-sheet[data-moving] [data-chart-position] {
+    @apply cursor-crosshair rounded-sm hover:bg-primary/10;
+  }
+
+  .chart-footer {
+    @apply pt-2;
+  }
+
+  .chart-inline {
+    @apply my-2 rounded-md border border-border bg-muted/45 p-2.5 font-sans text-sm sm:p-3;
+  }
+
+  .chart-inline-fields:not([hidden]),
+  .chart-inline-actions:not([hidden]) {
+    @apply flex flex-wrap items-end gap-2;
+  }
+
+  .chart-field {
+    @apply grid min-w-0 flex-1 gap-1 text-sm font-medium;
+  }
+
+  .chart-inline .chart-field {
+    @apply basis-48;
+  }
+
+  .chart-field :is(input, textarea) {
+    @apply min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary;
+  }
+
+  .chart-cancel {
+    @apply mt-2 min-h-8 text-sm text-muted-foreground hover:text-foreground;
+  }
+
+  .chart-notice:not([hidden]),
+  .chart-import-warning {
+    @apply mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2 font-sans text-sm text-foreground;
+  }
+
+  .chart-import-warning {
+    @apply mt-1;
+  }
+
+  .chart-notice[role="alert"] {
+    @apply text-destructive;
+  }
+
+  .chart-move-notice:not([hidden]) {
+    @apply sticky top-0 z-10 border border-primary/30 bg-card;
   }
 
   .song-workspace-actions {

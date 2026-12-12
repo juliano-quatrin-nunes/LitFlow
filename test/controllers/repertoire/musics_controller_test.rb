@@ -51,8 +51,8 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[Cº\]Um dia \[G\/B\]eu saí/
-    assert_select "[data-role=chordpro-preview] [data-lyric='Um']", text: /CºUm/
-    assert_select "[data-role=chordpro-preview] [data-lyric='eu']", text: /G\/Beu/
+    assert_select "[data-role=chordpro-preview] [data-lyric='Um'] button", text: "Cº"
+    assert_select "[data-role=chordpro-preview] [data-lyric='eu'] button", text: "G/B"
     assert_equal 0, Repertoire::Music.where(title: "Draft").count
   end
 
@@ -77,7 +77,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :success
-    assert_select "[data-role=import-warning] button[data-action='click->chordpro-review#treatAsLyrics']", text: "Tratar como letra"
+    assert_select "[data-chart-line='0'] [data-role=import-warning] button[data-chart-treat-as-lyrics]", text: "Tratar como letra"
 
     post repertoire_musics_url, params: {
       repertoire_music: { title: "Ambiguous review", original_key: "D", author_id: author.id, mass_part_ids: [ repertoire_mass_parts(:one).id ], liturgical_season_ids: [ repertoire_liturgical_seasons(:one).id ], content_raw: "Am\nUm dia" }
@@ -294,17 +294,19 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: other.title
   end
 
-  test "new page surfaces a slide section as the third workspace step" do
+  test "new page has a single visual chart and makes ChordPro available through its menu" do
     sign_in_as users(:user)
 
     get new_repertoire_music_url
 
     assert_response :success
-    assert_select "nav[aria-label='Etapas da música'] button", count: 3
-    assert_match "slides", response.body
+    assert_select "section[aria-label='Dados e cifra'] [data-role=chordpro-preview]", count: 1
+    assert_select "details button", text: "Editar em ChordPro"
+    assert_select "[data-chart-editor-target='sourcePanel'][hidden]"
+    assert_select "#song-panel-3", count: 0
   end
 
-  test "create redirects to edit so the user can refine slides immediately" do
+  test "create opens the saved musician view and offers slide editing" do
     sign_in_as users(:user)
     author = repertoire_authors(:padre_jonas)
 
@@ -319,11 +321,12 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     }
 
     music = Repertoire::Music.find_by!(title: "Música Nova com Slides")
-    assert_redirected_to repertoire_music_by_author_edit_path(music.author, music, step: 3)
+    assert_redirected_to repertoire_music_by_author_show_path(music.author, music)
 
     get repertoire_music_by_author_url(music.author, music)
     assert_response :success
     assert_select "[data-controller=key-mutator] span", text: "E"
+    assert_select "a[href=?]", repertoire_music_by_author_edit_path(music.author, music, step: 3), text: "Revisar slides"
   end
 
   test "edit page renders the slide editor inline when slide_deck has slides" do

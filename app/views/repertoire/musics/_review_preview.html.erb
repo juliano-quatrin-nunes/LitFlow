@@ -1,1 +1,1 @@
-<%= render "musician_chart", sections: @preview_content || @music.content_json %>
+<%= render "musician_chart", sections: Repertoire::ChordproReader.call(@music.content_raw, source_lines: true), warnings: @warnings %>

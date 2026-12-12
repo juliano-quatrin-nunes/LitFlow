@@ -166,7 +166,9 @@
           </li>
 
           <%= ui.dropdown_divider %>
-          <%= ui.dropdown_link "Editar Música", url: repertoire_music_by_author_edit_path(@music.author, @music), data: { turbo_frame: :_top } %>
+          <%= ui.dropdown_link "Editar música", url: repertoire_music_by_author_edit_path(@music.author, @music), data: { turbo_frame: :_top } %>
+          <%= ui.dropdown_link "Editar cifra", url: repertoire_music_by_author_edit_path(@music.author, @music, anchor: "cifra"), data: { turbo_frame: :_top } %>
+          <%= ui.dropdown_link "Revisar slides", url: repertoire_music_by_author_edit_path(@music.author, @music, step: 3), data: { turbo_frame: :_top } %>
           <%= ui.dropdown_button "Excluir Música", 
                               url: repertoire_music_by_author_destroy_path(@music.author, @music), 
                               class: "text-destructive hover:bg-destructive/10",

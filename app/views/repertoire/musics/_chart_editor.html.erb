@@ -1,0 +1,93 @@
+<% original_paste = params[:pasted_chart] || music.pasted_chart %>
+<%= ui.card id: "cifra", class: "chart-editor", data: {
+      controller: "chart-editor", chart_editor_url_value: preview_repertoire_musics_path(format: :json),
+      action: "keydown.esc->chart-editor#escape chart:prepare->chart-editor#prepare"
+    } do %>
+  <div class="chart-header">
+    <h2 class="font-semibold">Cifra e letra</h2>
+    <div class="flex flex-wrap items-center gap-2" data-chart-editor-target="headerActions">
+      <%= ui.btn "Colar cifra", type: :button, variant: :outline, size: :sm,
+            data: { chart_editor_target: "pasteButton", action: "chart-editor#openPaste" } %>
+      <details class="chart-options" data-chart-editor-target="options">
+        <summary aria-label="Opções da cifra"><%= ui.icon "ellipsis-horizontal", class: "size-5" %></summary>
+        <button type="button" data-action="chart-editor#openSource">Editar em ChordPro</button>
+      </details>
+    </div>
+  </div>
+
+  <%= hidden_field_tag :pasted_chart, original_paste, disabled: original_paste.nil?, data: { chart_editor_target: "originalPaste" } %>
+  <div class="chart-body" data-chart-editor-target="visual">
+    <div class="chart-notice" role="status" hidden data-chart-editor-target="status"></div>
+    <div class="chart-notice" role="alert" hidden data-chart-editor-target="error">
+      <span data-chart-editor-target="errorMessage"></span>
+      <button type="button" class="underline" data-action="chart-editor#retry">Tentar novamente</button>
+    </div>
+    <div class="chart-notice chart-move-notice" hidden data-chart-editor-target="moveNotice">
+      <span role="status" data-chart-editor-target="moveMessage"></span>
+      <button type="button" class="underline" data-action="chart-editor#escape">Cancelar</button>
+    </div>
+    <div class="chart-sheet font-mono text-lg leading-relaxed" data-role="chordpro-preview" data-chart-editor-target="chart"
+         data-action="click->chart-editor#interact" aria-label="Cifra da música">
+      <%= render "review_preview" %>
+    </div>
+    <div data-chart-editor-target="controlHome">
+      <div class="chart-inline" hidden data-chart-editor-target="controls">
+        <div class="chart-inline-fields" hidden data-chart-editor-target="lyricControls">
+          <label class="chart-field">
+            <span data-chart-editor-target="lyricLabel">Letra</span>
+            <input type="text" class="font-mono" autocomplete="off" data-chart-editor-target="lyric"
+                   data-action="keydown->chart-editor#positionCursor keydown.enter->chart-editor#applyLyric">
+          </label>
+          <div class="chart-inline-actions" data-chart-editor-target="lyricActions">
+            <%= ui.btn "Aplicar", type: :button, size: :sm, data: { action: "chart-editor#applyLyric" } %>
+            <%= ui.btn "Adicionar acorde", type: :button, size: :sm, variant: :outline, data: { chart_editor_target: "addChord", action: "chart-editor#addChord" } %>
+          </div>
+          <%= ui.btn "Mover para o cursor", type: :button, size: :sm, data: { chart_editor_target: "keyboardMove", action: "chart-editor#moveToCursor" } %>
+        </div>
+        <div class="chart-inline-fields" hidden data-chart-editor-target="chordControls">
+          <label class="chart-field">
+            <span>Acorde</span>
+            <input type="text" class="font-mono" placeholder="Ex. Am, G/B" spellcheck="false" autocomplete="off"
+                   data-chart-editor-target="chord" data-action="keydown.enter->chart-editor#applyChord">
+          </label>
+          <div class="chart-inline-actions">
+            <%= ui.btn "Aplicar", type: :button, size: :sm, data: { action: "chart-editor#applyChord" } %>
+            <%= ui.btn "Mover", type: :button, variant: :outline, size: :sm, data: { chart_editor_target: "moveButton", action: "chart-editor#beginMove" } %>
+            <%= ui.btn "Remover", type: :button, variant: :outline, size: :sm, data: { chart_editor_target: "removeButton", action: "chart-editor#removeChord" } %>
+          </div>
+        </div>
+        <button type="button" class="chart-cancel underline" data-action="chart-editor#escape">Cancelar edição</button>
+      </div>
+    </div>
+    <div class="chart-footer">
+      <p class="text-sm text-muted-foreground" data-chart-editor-target="hint"></p>
+      <div class="flex flex-wrap gap-2">
+        <%= ui.btn "Adicionar linha", type: :button, variant: :outline, size: :sm, data: { action: "chart-editor#newLine" } %>
+        <%= ui.btn "Adicionar seção", type: :button, variant: :outline, size: :sm, data: { action: "chart-editor#newSection" } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-body space-y-3" hidden data-chart-editor-target="pastePanel">
+    <label class="chart-field">
+      <span>Cole os acordes acima da letra</span>
+      <textarea rows="5" class="font-mono" spellcheck="false" data-chart-editor-target="paste"
+                data-action="paste->chart-editor#pasteFromClipboard" placeholder="<%= "D        A\nSenhor, ouvi a nossa prece" %>"></textarea>
+    </label>
+    <p class="text-sm text-muted-foreground" data-chart-editor-target="replaceHint">A nova cifra vai substituir a que está no rascunho.</p>
+    <p class="text-sm text-destructive" hidden role="alert" data-chart-editor-target="pasteError"></p>
+    <div class="flex flex-wrap gap-2">
+      <%= ui.btn "Inserir cifra", type: :button, data: { chart_editor_target: "importButton", action: "chart-editor#importPaste" } %>
+      <%= ui.btn "Cancelar", type: :button, variant: :outline, data: { action: "chart-editor#closePaste" } %>
+    </div>
+  </div>
+
+  <div class="chart-body space-y-3" hidden data-chart-editor-target="sourcePanel">
+    <label class="chart-field" for="repertoire_music_content_raw">
+      <span>ChordPro</span>
+      <%= form.text_area :content_raw, rows: 12, spellcheck: false, class: "font-mono",
+            data: { chart_editor_target: "source", song_workspace_target: "source" } %>
+    </label>
+    <%= ui.btn "Voltar à cifra", type: :button, variant: :outline, data: { action: "chart-editor#closeSource" } %>
+  </div>
+<% end %>

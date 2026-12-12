@@ -51,16 +51,12 @@ module Repertoire
         @music.content_raw = draft[:chordpro]
         @warnings = draft[:warnings]
       end
-      @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
-      @step = 2
-
       respond_to do |format|
         format.html { render(@music.persisted? ? :edit : :new) }
         format.json do
           render json: {
             source: @music.content_raw.to_s,
-            preview: render_to_string(partial: "review_preview", formats: [ :html ]),
-            warnings: render_to_string(partial: "import_warnings", formats: [ :html ])
+            preview: render_to_string(partial: "review_preview", formats: [ :html ])
           }
         end
       end
@@ -69,10 +65,9 @@ module Repertoire
     def create
       @music = Music.new(music_params)
       if save_new_music
-        redirect_to repertoire_music_by_author_edit_path(@music.author, @music, step: 3), notice: "Música criada."
+        redirect_to repertoire_music_by_author_show_path(@music.author, @music), notice: "Música criada."
       else
-        @step = 2
-        @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
+        restore_import_warnings
         render :new, status: :unprocessable_entity
       end
     end
@@ -85,8 +80,8 @@ module Repertoire
           redirect_to repertoire_music_by_author_show_path(@music.author, @music), notice: "Música atualizada com sucesso."
         end
       else
-        @step = params[:next_step] == "slides" ? 2 : 3
-        @preview_content = Repertoire::ChordproReader.call(@music.content_raw)
+        @step = 3 if params[:next_step] == "finish"
+        restore_import_warnings
         render :edit, status: :unprocessable_entity
       end
     end
@@ -97,6 +92,18 @@ module Repertoire
     end
 
     private
+
+    def restore_import_warnings
+      return if @music.pasted_chart.blank?
+
+      draft = Repertoire::SongImportConverter.call(@music.pasted_chart)
+      imported = draft[:chordpro].split("\n")
+      current = @music.content_raw.to_s.split("\n")
+      @warnings = draft[:warnings].select do |warning|
+        index = warning[:line] - 1
+        current[index] == imported[index]
+      end
+    end
 
     def save_new_music
       @music.save(context: :workspace_create)

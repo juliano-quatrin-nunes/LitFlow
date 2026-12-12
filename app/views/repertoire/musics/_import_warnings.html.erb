@@ -1,8 +1,8 @@
-<% Array(@warnings).each do |warning| %>
-  <div class="mt-2 rounded-md border border-border p-3" data-role="import-warning">
+<% warnings.each do |warning| %>
+  <div class="chart-import-warning" data-role="import-warning">
     <p><%= warning[:message] %> <code><%= warning[:text] %></code></p>
     <% if warning[:can_treat_as_lyrics] %>
-      <button type="button" class="underline" data-action="click->chordpro-review#treatAsLyrics" data-chordpro-review-line-param="<%= warning[:line] %>" data-chordpro-review-text-param="<%= warning[:text] %>">Tratar como letra</button>
+      <button type="button" class="underline" data-chart-treat-as-lyrics="<%= warning[:text] %>">Tratar como letra</button>
     <% end %>
   </div>
 <% end %>

@@ -11,10 +11,10 @@ class Repertoire::SongWorkspaceTest < ActionDispatch::IntegrationTest
       }
     end
     assert_response :unprocessable_entity
-    assert_select "li[aria-current=step]", text: /Revisar cifra/
+    assert_select "#song-panel-1:not([hidden]) [data-role=chordpro-preview]", text: /revisada/
     assert_select "#mass_part_ids_error:not([hidden])", text: /Escolha ao menos um momento/
     assert_select "#liturgical_season_ids_error:not([hidden])", text: /Escolha ao menos um tempo/
-    assert_select "#pasted_chart", text: "D\nCifra inicial"
+    assert_select("#pasted_chart") { |fields| assert_equal "D\nCifra inicial", fields.first["value"] }
     assert_select "#repertoire_music_content_raw", text: "[D]Cifra revisada"
   end
 

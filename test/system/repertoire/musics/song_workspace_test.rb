@@ -17,9 +17,11 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
   test "regenerating a multiline chart clears its warning after reopening" do
     music = repertoire_musics(:one)
     visit repertoire_music_by_author_edit_path(music.author, music)
-    go_to_step "Revisar cifra"
-    fill_in "ChordPro — fonte editável", with: "[D]Kyrie\n[A]Eleison"
-    click_button "Salvar e revisar slides"
+    open_chordpro
+    fill_in "ChordPro", with: "[D]Kyrie\n[A]Eleison"
+    click_button "Salvar música"
+    assert_current_path repertoire_music_by_author_show_path(music.author, music)
+    visit repertoire_music_by_author_edit_path(music.author, music, step: 3)
     assert_text "A cifra mudou desde a última geração dos slides."
     accept_confirm { click_button "Regenerar slides" }
     assert_selector "#{SCREEN} .projection-row", text: "KYRIE"
@@ -37,7 +39,7 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_no_selector "#{SCREEN} .projection-row", text: "KYRIE ELEISON"
     find_button("Usar um slide").hover
     assert_equal [ "SENHOR QUE VIESTES SALVAR", "", "KYRIE ELEISON" ], all("#{SCREEN} .projection-row").map(&:text)
-    find("nav[aria-label='Etapas da música']").hover
+    find("nav[aria-label='Editar música']").hover
     assert_no_selector "#{SCREEN} .projection-row", text: "KYRIE ELEISON"
     assert_selector STRIP, count: 4
 
@@ -71,25 +73,29 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     ], pages
   end
 
-  test "step navigation keeps the original paste, reviewed chart and direct slide edits" do
+  test "editing slides keeps the original paste and saved chart" do
     visit new_repertoire_music_path
-    go_to_step "Revisar slides"
-    assert_selector "#repertoire_music_title:focus"
     fill_in "Título", with: "Canto do coral"
     fill_in "Tom original", with: "D"
     paste = "D    A\nPrimeira linha\n\nG    D\nÚltima linha"
-    fill_in "Cifra e letra", with: paste
-    go_to_step "Revisar cifra"
+    click_button "Colar cifra"
+    fill_in "Cole os acordes acima da letra", with: paste
+    click_button "Inserir cifra"
+    assert_selector "[data-lyric=Primeira]"
+    click_button "Salvar música"
     assert_text "Escolha ao menos um momento da missa."
     assert_text "Escolha ao menos um tempo litúrgico."
     check "Entrada"
     check "Quaresma"
-    go_to_step "Revisar cifra"
-    fill_in "ChordPro — fonte editável", with: "[D7]Cifra revisada\n\n[G]Última linha"
+    open_chordpro
+    fill_in "ChordPro", with: "[D7]Cifra revisada\n\n[G]Última linha"
+    click_button "Voltar à cifra"
     assert_selector "[data-role='chordpro-preview'] [data-lyric='Cifra']", text: "D7"
-    go_to_step "Dados e cifra"
-    assert_field "Cifra e letra", with: paste
-    go_to_step "Revisar slides"
+    click_button "Salvar música"
+    assert_selector "[data-music-view-mode-target=musician] [data-lyric=Cifra]"
+    music = Repertoire::Music.find_by!(title: "Canto do coral")
+    assert_current_path repertoire_music_by_author_show_path(music.author, music)
+    visit repertoire_music_by_author_edit_path(music.author, music, step: 3)
 
     assert_selector STRIP, count: 2
     find("button[aria-label='Duplicar slide 1']").click
@@ -122,12 +128,12 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_selector "#{SCREEN} .projection-row", text: "TEXTO MANUAL"
     assert_selector STRIP, text: "TEXTO MANUAL", count: 2
     go_to_step "Dados e cifra"
-    assert_field "Cifra e letra", with: paste
-    go_to_step "Revisar slides"
+    assert_selector "[data-lyric=Cifra]"
+    go_to_step "Slides"
     assert_selector "#{SCREEN} .projection-row", text: "TEXTO MANUAL"
     click_button "Concluir e ver música"
 
-    music = Repertoire::Music.find_by!(title: "Canto do coral")
+    music.reload
     assert_current_path repertoire_music_by_author_show_path(music.author, music)
     assert_equal paste, music.pasted_chart
     assert_equal %w[verse_1 verse_2 verse_1], music.slide_deck.slide_sequence
@@ -142,8 +148,13 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
 
   private
 
+  def open_chordpro
+    find("summary[aria-label='Opções da cifra']").click
+    click_button "Editar em ChordPro"
+  end
+
   def go_to_step(name)
-    within "nav[aria-label='Etapas da música']" do
+    within "nav[aria-label='Editar música']" do
       click_button name
     end
   end

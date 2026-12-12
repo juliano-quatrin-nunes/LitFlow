@@ -21,8 +21,8 @@ module Repertoire
       { raw: human_raw, json: json }
     end
 
-    def read_chordpro
-      generate_json(@text)
+    def read_chordpro(source_lines: false)
+      generate_json(@text, source_lines: source_lines)
     end
 
     private
@@ -131,13 +131,13 @@ module Repertoire
       result
     end
 
-    def generate_json(chordpro_text)
+    def generate_json(chordpro_text, source_lines: false)
       lines = chordpro_text.split("\n")
       sections = []
       current_section = nil
       pending_type = nil
 
-      lines.each do |line|
+      lines.each_with_index do |line, index|
         if line.strip.empty?
           current_section = nil
           next
@@ -145,7 +145,9 @@ module Repertoire
 
         if is_label?(line)
           label_text = line.strip.match(LABEL_REGEX).captures.compact.first
-          sections << { type: "label", lines: [ { parts: [ { lyric: label_text } ] } ] }
+          label = { parts: [ { lyric: label_text } ] }
+          label[:source_line] = index if source_lines
+          sections << { type: "label", lines: [ label ] }
           pending_type = infer_type_from_label(label_text)
           current_section = nil
           next
@@ -157,7 +159,9 @@ module Repertoire
           pending_type = nil
         end
 
-        current_section[:lines] << { parts: parse_line_to_fragments(line) }
+        entry = { parts: parse_line_to_fragments(line) }
+        entry[:source_line] = index if source_lines
+        current_section[:lines] << entry
       end
 
       sections.each do |s|
