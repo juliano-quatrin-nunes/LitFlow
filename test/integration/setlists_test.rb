@@ -56,11 +56,11 @@ class SetlistsTest < ActionDispatch::IntegrationTest
 
     get setlists_path
     assert_match setlist.name, response.body
-    
+
     assert_difference("Setlist.count", -1) do
       delete setlist_path(setlist)
     end
-    
+
     assert_redirected_to setlists_path
     follow_redirect!
     assert_no_match setlist.name, response.body

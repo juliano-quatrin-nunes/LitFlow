@@ -8,7 +8,7 @@ class SetlistExportTest < ActionDispatch::IntegrationTest
   end
 
   test "can request PDF export for setlist" do
-    assert_enqueued_with(job: GenerateSetlistCifraJob, args: [@setlist.id, { format: :pdf }]) do
+    assert_enqueued_with(job: GenerateSetlistCifraJob, args: [ @setlist.id, { format: :pdf } ]) do
       get setlist_cifra_pdf_path(@setlist), as: :turbo_stream
     end
 
@@ -17,7 +17,7 @@ class SetlistExportTest < ActionDispatch::IntegrationTest
   end
 
   test "can request DOCX export for setlist" do
-    assert_enqueued_with(job: GenerateSetlistCifraJob, args: [@setlist.id, { format: :docx }]) do
+    assert_enqueued_with(job: GenerateSetlistCifraJob, args: [ @setlist.id, { format: :docx } ]) do
       get setlist_cifra_docx_path(@setlist), as: :turbo_stream
     end
 

@@ -30,6 +30,18 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#music-raw-content", text: /Cº.*G\/B.*Um dia/m
   end
+
+  test "copied chart keeps chord formatting and renders brackets in lyrics as text" do
+    sign_in_as users(:user)
+    music = repertoire_musics(:one)
+    music.update!(content_raw: "[D]A <em>palavra</em>")
+
+    get repertoire_music_by_author_show_url(music.author, music)
+
+    assert_select "#music-html-content pre b", text: "D"
+    assert_select "#music-html-content pre", text: /A <em>palavra<\/em>/
+    assert_select "#music-html-content em", count: 0
+  end
   test "convert and review shows an editable ChordPro draft and preview before saving" do
     sign_in_as users(:user)
     post preview_repertoire_musics_url, params: {

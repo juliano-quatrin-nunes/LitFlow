@@ -11,7 +11,7 @@ class GenerateMusicCifraJob < ApplicationJob
     @requested_format = options[:format]&.to_sym || :pdf
 
     expected = calculate_fingerprint
-    
+
     # Check cache
     if @music.cifra_fingerprint == expected && @music.cifra_pdf.attached? && @music.cifra_docx.attached?
       broadcast_ready
@@ -26,7 +26,7 @@ class GenerateMusicCifraJob < ApplicationJob
 
     # Format for rendering
     formatted = Repertoire::CifraFormatterService.new(current_content).call
-    
+
     payload = {
       title: @music.title,
       author: @music.author_name,
