@@ -33,7 +33,7 @@ class SavedMusicTest < ActiveSupport::TestCase
     user = users(:user)
     music = repertoire_musics(:one)
     SavedMusic.create!(user: user, music: music)
-    
+
     duplicate = SavedMusic.new(user: user, music: music)
     assert_not duplicate.valid?
   end

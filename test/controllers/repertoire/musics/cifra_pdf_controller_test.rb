@@ -12,7 +12,7 @@ class Repertoire::Musics::CifraPdfControllerTest < ActionDispatch::IntegrationTe
   end
 
   test "show enqueues job and returns turbo stream when cache miss" do
-    assert_enqueued_with(job: GenerateMusicCifraJob, args: [@music.id, "G"]) do
+    assert_enqueued_with(job: GenerateMusicCifraJob, args: [ @music.id, "G" ]) do
       get repertoire_music_cifra_pdf_path(author_slug: @author.slug, id: @music.slug), params: { key: "G" }, as: :turbo_stream
     end
 

@@ -10,18 +10,35 @@
           controller: "regenerate-slides", regenerate_slides_url_value: repertoire_music_regenerate_slide_deck_path(@route_author || music.author, music),
           action: "regenerate-slides#trigger" } %>
     <% if sequence.present? %>
-      <div class="space-y-4" data-controller="slide-workspace">
+      <div class="space-y-4" data-controller="slide-workspace" data-slide-workspace-pairs-value="<%= Slides::ResponsePairs.call(sections, sequence).to_json %>">
         <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slides_json]", sections.to_json, disabled: !deck&.will_save_change_to_slides_json?, data: { slide_workspace_target: "sections" } %>
         <%= hidden_field_tag "repertoire_music[slide_deck_attributes][slide_sequence]", sequence.to_json, disabled: !deck&.will_save_change_to_slide_sequence?, data: { slide_workspace_target: "sequence" } %>
-        <div class="flex gap-2 overflow-x-auto pb-2" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
+        <div class="flex max-w-full min-w-0 gap-2 overflow-x-auto pb-2" data-slide-workspace-target="strip" role="group" aria-label="Ordem de apresentação"></div>
         <template data-slide-workspace-target="chip">
-          <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-2 has-[[aria-pressed=true]]:bg-muted">
-            <span class="handle cursor-grab" aria-hidden="true">⠿</span>
-            <button type="button" title="Alt + seta para mover" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" data-action="click->slide-workspace#select keydown.alt+left->slide-workspace#left:prevent keydown.alt+right->slide-workspace#right:prevent" class="rounded px-2 py-1 text-sm font-medium"></button>
-            <button type="button" data-action="slide-workspace#duplicate" class="rounded p-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/></svg></button>
-            <button type="button" data-action="slide-workspace#remove" class="rounded p-1">×</button>
+          <div class="flex shrink-0 items-center gap-2">
+            <div class="flex items-center gap-1 rounded-md border border-border p-2 has-[[aria-pressed=true]]:bg-muted">
+              <span class="handle cursor-grab" aria-hidden="true">⠿</span>
+              <button type="button" title="Alt + seta para mover" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" data-action="click->slide-workspace#select keydown.alt+left->slide-workspace#left:prevent keydown.alt+right->slide-workspace#right:prevent" class="rounded px-2 py-1 text-sm font-medium"></button>
+              <button type="button" data-action="slide-workspace#duplicate" class="rounded p-1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/></svg></button>
+              <button type="button" data-action="slide-workspace#remove" class="rounded p-1">×</button>
+            </div>
+            <button type="button" hidden data-pair-trigger data-action="slide-workspace#reviewPair" aria-controls="response-pair-review" class="rounded-md border border-primary px-2 py-1 text-sm font-medium text-primary">Ver juntos</button>
           </div>
         </template>
+        <section id="response-pair-review" hidden data-slide-workspace-target="review" aria-labelledby="pair-title" class="rounded-md border border-border p-3">
+          <div class="grid items-center gap-3 md:grid-cols-[1fr_17rem]">
+            <h3 id="pair-title" data-slide-workspace-target="pairTitle" class="text-sm font-medium md:self-end"></h3>
+            <div data-slide-workspace-target="pairPreview" class="mx-auto flex md:col-start-2 md:row-span-2 md:row-start-1 aspect-[4/3] w-full max-w-sm items-center justify-center whitespace-pre rounded-md bg-black px-2 text-center font-semibold leading-tight text-white"></div>
+            <div class="flex flex-wrap items-center gap-2 md:self-start">
+              <%= ui.btn "Usar um slide", type: :button, data: { action: "slide-workspace#acceptPair" } %>
+              <%= ui.btn "Manter separados", type: :button, variant: :outline, data: { action: "slide-workspace#dismissPair" } %>
+            </div>
+          </div>
+        </section>
+        <div data-slide-workspace-target="undoRow" hidden class="text-sm">
+          <span role="status">Slides unidos.</span>
+          <button type="button" class="ml-2 rounded underline" data-action="slide-workspace#undoMerge">Desfazer</button>
+        </div>
         <%= ui.btn "Unir ao próximo slide", type: :button, variant: :outline, data: { action: "slide-workspace#merge", slide_workspace_target: "mergeButton" } %>
         <div class="grid items-start gap-4 md:grid-cols-2">
           <div class="grid gap-3">

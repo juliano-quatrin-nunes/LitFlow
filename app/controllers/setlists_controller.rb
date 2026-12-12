@@ -32,7 +32,7 @@ class SetlistsController < ApplicationController
           return
         end
       end
-      
+
       redirect_to setlists_path, notice: "Roteiro criado com sucesso."
     else
       render :new, status: :unprocessable_entity

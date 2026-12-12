@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   resource :session
   resources :passwords, param: :token
-  
+
   get "register/:token", to: "registrations#new", as: :new_registration
   post "register/:token", to: "registrations#create", as: :registration
 

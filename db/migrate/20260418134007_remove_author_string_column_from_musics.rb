@@ -5,7 +5,7 @@ class RemoveAuthorStringColumnFromMusics < ActiveRecord::Migration[8.1]
 
   def down
     add_column :repertoire_musics, :author, :string
-    
+
     # Restore data
     Repertoire::Music.reset_column_information
     Repertoire::Music.find_each do |music|

@@ -20,6 +20,5 @@ module Admin
       @invitation.destroy
       redirect_to admin_invitations_path, notice: "Convite excluído."
     end
-
   end
 end

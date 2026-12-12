@@ -94,6 +94,5 @@ class Repertoire::Musics::SlideDecksControllerTest < ActionDispatch::Integration
     @music.update!(content_raw: unsaved_cifra.gsub("\n", "\r\n"))
     get repertoire_music_by_author_edit_path(@music.author, @music, step: 3)
     assert_select "[data-role=cifra-changed-banner]", false
-
   end
 end

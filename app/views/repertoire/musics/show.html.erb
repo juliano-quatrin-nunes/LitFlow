@@ -103,7 +103,7 @@
           <%= ui.dropdown_title "Copiar" %>
 
           <textarea id="music-raw-content" class="hidden"><%= Repertoire::CifraFormatterService.as_text(@content_json) %></textarea>
-          <div id="music-html-content" class="hidden"><%= raw Repertoire::CifraFormatterService.as_html(@content_json) %></div>
+          <div id="music-html-content" class="hidden"><%= sanitize(Repertoire::CifraFormatterService.as_html(@content_json), tags: %w[pre b], attributes: %w[style]) %></div>
           <%= ui.dropdown_link "#", data: { 
                       controller: "clipboard", 
                       action: "clipboard#copy", 

@@ -13,7 +13,7 @@ class Ui::Dropdown::SubContentComponent < ApplicationComponent
   private
 
   def attrs
-    data_attributes = { 
+    data_attributes = {
       dropdown_target: "menu"
     }.deep_merge(@options.fetch(:data, {}))
 

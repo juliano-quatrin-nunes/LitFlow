@@ -2,11 +2,14 @@ import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
 
 export default class extends Controller {
-  static targets = ["sections", "sequence", "strip", "chip", "label", "type", "lines", "preview", "mergeButton"]
+  static targets = ["sections", "sequence", "strip", "chip", "label", "type", "lines", "preview", "mergeButton", "review", "pairTitle", "pairPreview", "undoRow"]
+  static values = { pairs: Array }
 
   connect() {
     this.sections = JSON.parse(this.sectionsTarget.value)
     this.order = JSON.parse(this.sequenceTarget.value)
+    this.occurrences = this.order.map(() => crypto.randomUUID())
+    this.dismissed = new Set()
     this.selected = 0
     this.render()
     this.sortable = Sortable.create(this.stripTarget, {
@@ -17,7 +20,7 @@ export default class extends Controller {
 
   disconnect() { this.sortable?.destroy() }
 
-  index(event) { return Number(event.currentTarget.parentElement.dataset.index) }
+  index(event) { return Number(event.currentTarget.closest("[data-index]").dataset.index) }
 
   select(event) {
     this.selected = this.index(event)
@@ -26,6 +29,8 @@ export default class extends Controller {
 
   duplicate(event) {
     const index = this.index(event)
+    this.undoState = null
+    this.occurrences.splice(index + 1, 0, crypto.randomUUID())
     this.order.splice(index + 1, 0, this.order[index])
     this.changed(index + 1)
   }
@@ -33,6 +38,8 @@ export default class extends Controller {
   remove(event) {
     const index = this.index(event)
     if (this.order.indexOf(this.order[index]) === index) return
+    this.undoState = null
+    this.occurrences.splice(index, 1)
     this.order.splice(index, 1)
     this.changed(Math.min(index, this.order.length - 1))
   }
@@ -51,6 +58,11 @@ export default class extends Controller {
     const index = this.selected
     if (index + 1 >= this.order.length) return
 
+    this.undoState = {
+      order: [...this.order], sections: [...this.sections], occurrences: [...this.occurrences],
+      index, sequenceDisabled: this.sequenceTarget.disabled, sectionsDisabled: this.sectionsTarget.disabled
+    }
+    this.occurrences.splice(index, 2, crypto.randomUUID())
     const first = this.section
     const next = this.sections.find(section => section.id === this.order[index + 1])
     this.order.splice(index, 2)
@@ -67,8 +79,48 @@ export default class extends Controller {
     this.changed(index)
   }
 
+  pairKey(index) {
+    return this.occurrences.slice(index, index + 2).join("/")
+  }
+
+  pairAt(index) {
+    if (this.dismissed.has(this.pairKey(index))) return
+    return this.pairsValue.find(pair => pair.ids.every((id, offset) =>
+      this.order[index + offset] === id &&
+      JSON.stringify(this.sections.find(section => section.id === id)?.lines) === JSON.stringify(pair.lines[offset])
+    ))
+  }
+
+  reviewPair(event) {
+    this.selected = this.index(event)
+    this.render()
+    this.reviewTarget.querySelector("button").focus()
+  }
+
+  acceptPair() {
+    if (this.pairAt(this.selected)) this.merge()
+  }
+
+  dismissPair() {
+    this.dismissed.add(this.pairKey(this.selected))
+    this.render(true)
+  }
+
+  undoMerge() {
+    if (!this.undoState) return
+    const { order, sections, occurrences, index, sectionsDisabled, sequenceDisabled } = this.undoState
+    Object.assign(this, { order, sections, occurrences, selected: index, undoState: null })
+    this.sectionsTarget.value = JSON.stringify(sections)
+    this.sequenceTarget.value = JSON.stringify(order)
+    this.sectionsTarget.disabled = sectionsDisabled
+    this.sequenceTarget.disabled = sequenceDisabled
+    this.render(true)
+  }
+
   move(from, to) {
     if (to < 0 || to >= this.order.length || from === to) return
+    this.undoState = null
+    this.occurrences.splice(to, 0, this.occurrences.splice(from, 1)[0])
     this.order.splice(to, 0, this.order.splice(from, 1)[0])
     this.changed(to)
   }
@@ -83,6 +135,7 @@ export default class extends Controller {
   get section() { return this.sections.find(section => section.id === this.order[this.selected]) }
 
   edit() {
+    this.undoState = null
     Object.assign(this.section, { label: this.labelTarget.value, type: this.typeTarget.value, lines: this.linesTarget.value.split("\n") })
     this.sectionsTarget.value = JSON.stringify(this.sections)
     this.sectionsTarget.disabled = false
@@ -102,6 +155,14 @@ export default class extends Controller {
   }
 
   renderStrip() {
+    const pair = this.pairAt(this.selected)
+    this.mergeButtonTarget.hidden = Boolean(pair)
+    this.reviewTarget.hidden = !pair
+    this.undoRowTarget.hidden = !this.undoState
+    if (pair) {
+      this.pairTitleTarget.textContent = `Projetar os slides ${this.selected + 1} e ${this.selected + 2} juntos?`
+      this.pairPreviewTarget.textContent = pair.preview.join("\n")
+    }
     const chips = this.order.map((id, index) => {
       const section = this.sections.find(section => section.id === id)
       const label = section?.label || id
@@ -113,6 +174,10 @@ export default class extends Controller {
       duplicate.setAttribute("aria-label", "Duplicar " + label)
       remove.setAttribute("aria-label", "Remover repetição de " + label)
       remove.hidden = this.order.indexOf(id) === index
+      const trigger = chip.querySelector("[data-pair-trigger]")
+      trigger.hidden = !this.pairAt(index)
+      trigger.setAttribute("aria-expanded", String(Boolean(pair) && index === this.selected))
+      trigger.setAttribute("aria-label", `Ver slides ${index + 1} e ${index + 2} juntos`)
       return chip
     })
     this.stripTarget.replaceChildren(...chips)

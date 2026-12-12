@@ -17,7 +17,7 @@ class Ui::Dropdown::SubTriggerComponent < ApplicationComponent
   private
 
   def attrs
-    data_attributes = { 
+    data_attributes = {
       dropdown_target: "autofocus",
       action: "click->dropdown#toggle"
     }.deep_merge(@options.fetch(:data, {}))
