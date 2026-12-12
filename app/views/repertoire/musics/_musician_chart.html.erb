@@ -1,31 +1,65 @@
 <% sections.each do |entry| %>
   <% section = entry.with_indifferent_access %>
   <div class="<%= cn(section["type"] == "label" ? "mb-2 mt-6 first:mt-0" : "mb-8 last:mb-0") %>">
-    <% if section["type"] == "label" %>
-      <div class="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em] border-b border-border pb-1 mb-3">
-        <%= section["lines"].first["parts"].first["lyric"] %>
-      </div>
-    <% else %>
-      <% section["lines"].each do |line| %>
-        <div class="whitespace-normal break-normal">
-          <% if section["type"] == "intro" %>
-            <% line["parts"].each do |part| %>
-              <span class="inline-block text-accent-foreground font-bold text-sm mr-2"><%= part["chord"] %></span>
-            <% end %>
-          <% else %>
-            <% Repertoire::WordSafeLine.call(line["parts"]).each do |word| %>
-              <% if word[:space] %>
-                <% if word[:chord].present? %>
-                  <span class="inline-flex flex-col align-bottom"><span data-role="space-chord" class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= word[:chord] %></span><span class="whitespace-pre"><%= word[:space] %></span></span>
+    <% section["lines"].each do |line| %>
+      <% editable = line.key?(:source_line) %>
+      <% label = section["type"] == "label" %>
+      <% chord_index = 0 %>
+      <%= tag.div class: cn("chart-line": editable), data: (editable ? { chart_line: line[:source_line], chart_label: label } : {}) do %>
+        <% if label %>
+          <div class="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em] border-b border-border pb-1 mb-3">
+            <%= line["parts"].first["lyric"] %>
+          </div>
+        <% else %>
+          <div class="whitespace-normal break-normal">
+            <% if section["type"] == "intro" %>
+              <% line["parts"].each do |part| %>
+                <% next if part[:chord].blank? %>
+                <span class="inline-block text-accent-foreground font-bold text-sm mr-2">
+                  <%= render "repertoire/musics/chart_chords", chords: [part[:chord]], editable: editable, index: chord_index %>
+                </span>
+                <% chord_index += 1 %>
+              <% end %>
+            <% else %>
+              <% Repertoire::WordSafeLine.call(line["parts"]).each do |word| %>
+                <% if word[:space] %>
+                  <% if word[:chords].any? %>
+                    <span class="inline-flex flex-col align-bottom">
+                      <span data-role="space-chord" class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= render "repertoire/musics/chart_chords", chords: word[:chords], editable: editable, index: chord_index %></span>
+                      <%= tag.span word[:space], class: "whitespace-pre", data: (editable ? { chart_position: word[:position] } : nil) %>
+                    </span>
+                    <% chord_index += word[:chords].length %>
+                  <% elsif editable %>
+                    <span data-chart-position="<%= word[:position] %>"><%= word[:space] %></span>
+                  <% else %>
+                    <%= word[:space] %>
+                  <% end %>
                 <% else %>
-                  <%= word[:space] %>
+                  <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom">
+                    <span class="inline-flex items-end">
+                      <% word[:segments].each do |segment| %>
+                        <span class="inline-flex flex-col">
+                          <span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]">
+                            <%= render("repertoire/musics/chart_chords", chords: segment[:chords], editable: editable, index: chord_index) if segment[:chords].any? %>
+                          </span>
+                          <%= tag.span segment[:lyric], class: "min-h-[1lh] text-foreground whitespace-pre",
+                                data: (editable ? { chart_position: segment[:position] } : nil) %>
+                        </span>
+                        <% chord_index += segment[:chords].length %>
+                      <% end %>
+                    </span>
+                  </span>
                 <% end %>
-              <% else %>
-                <span data-role="lyric-word" data-lyric="<%= word[:text] %>" class="inline-block whitespace-nowrap align-bottom"><span class="inline-flex items-end"><% word[:segments].each do |segment| %><span class="inline-flex flex-col"><span class="text-accent-foreground font-bold text-sm leading-none h-[1.2em]"><%= segment[:chord] %></span><span class="min-h-[1lh] text-foreground whitespace-pre"><%= segment[:lyric] %></span></span><% end %></span></span>
               <% end %>
             <% end %>
-          <% end %>
-        </div>
+          </div>
+        <% end %>
+        <% if editable %>
+          <button type="button" class="chart-line-edit" data-chart-edit aria-label="<%= label ? "Editar seção" : "Editar linha" %>">
+            <%= ui.icon "pencil", class: "size-4" %>
+          </button>
+          <%= render "repertoire/musics/import_warnings", warnings: Array(local_assigns[:warnings]).select { |warning| warning[:line] == line[:source_line] + 1 } %>
+        <% end %>
       <% end %>
     <% end %>
   </div>

@@ -1,0 +1,5 @@
+<% if editable %>
+  <%= safe_join(chords.each_with_index.map { |chord, offset| tag.button(chord, type: "button", aria: { label: "Editar acorde #{chord}" }, data: { chart_chord: index + offset }) }, " ") %>
+<% else %>
+  <%= chords.join(" ") %>
+<% end %>

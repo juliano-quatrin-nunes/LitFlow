@@ -1,7 +1,7 @@
 module Repertoire
   class ChordproReader
-    def self.call(text)
-      MusicParserService.new(text).read_chordpro
+    def self.call(text, source_lines: false)
+      MusicParserService.new(text).read_chordpro(source_lines: source_lines)
     end
 
     def self.from_legacy_json(sections)

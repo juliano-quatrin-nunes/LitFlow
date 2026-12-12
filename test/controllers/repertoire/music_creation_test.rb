@@ -14,7 +14,7 @@ class Repertoire::MusicCreationTest < ActionDispatch::IntegrationTest
     end
 
     music = author.musics.find_by!(slug: @existing.slug)
-    assert_redirected_to repertoire_music_by_author_edit_path(author, music, step: 3)
+    assert_redirected_to repertoire_music_by_author_show_path(author, music)
     get repertoire_music_by_author_show_path(author, music)
     assert_response :success
     assert_match "Rascunho", response.body
