@@ -13,7 +13,7 @@ class Ui::Dropdown::Component < ApplicationComponent
   private
 
   def attrs
-    data_attributes = { 
+    data_attributes = {
       controller: "dropdown",
       dropdown_placement_value: @options.delete(:placement) || "bottom-start"
     }.deep_merge(@options.fetch(:data, {}))

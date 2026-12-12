@@ -10,7 +10,7 @@ class GenerateSetlistCifraJob < ApplicationJob
     @requested_format = options[:format]&.to_sym || :pdf
 
     expected = calculate_fingerprint
-    
+
     # Check cache
     if @setlist.cifra_fingerprint == expected && @setlist.cifra_pdf.attached? && @setlist.cifra_docx.attached?
       broadcast_ready
@@ -24,13 +24,13 @@ class GenerateSetlistCifraJob < ApplicationJob
 
       target_key = item.key
       current_content = music.content_json
-      
+
       if target_key.present? && music.original_key.present? && target_key != music.original_key
         current_content = Repertoire::TranspositionService.call(current_content, music.original_key, target_key)
       end
 
       formatted = Repertoire::CifraFormatterService.new(current_content).call
-      
+
       {
         title: music.title,
         author: music.author_name,

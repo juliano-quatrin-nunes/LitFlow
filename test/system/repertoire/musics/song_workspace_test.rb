@@ -98,7 +98,7 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_selector "button[aria-label='Duplicar Estrofe 1'] svg rect"
     find("button[aria-label='Duplicar Estrofe 1']").click
     assert_selector "button[aria-label='Remover repetição de Estrofe 1']", count: 1
-    find("div[data-index='1'] button[aria-pressed]").send_keys([:alt, :arrow_right])
+    find("div[data-index='1'] button[aria-pressed]").send_keys([ :alt, :arrow_right ])
     fill_in "Rótulo", with: "Refrão final"
     select "Refrão", from: "Tipo"
     fill_in "Linhas", with: "Texto manual"
@@ -128,9 +128,9 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_current_path repertoire_music_by_author_show_path(music.author, music)
     assert_equal %w[verse_1 verse_2 verse_1], music.slide_deck.slide_sequence
     assert_equal "chorus", music.slide_deck.slides_json.first.fetch("type")
-    assert_equal ["Texto manual"], music.slide_deck.slides_json.first.fetch("lines")
-    assert_equal ["Geral"], music.liturgical_seasons.pluck(:name)
-    assert_equal ["Entrada"], music.mass_parts.pluck(:name)
+    assert_equal [ "Texto manual" ], music.slide_deck.slides_json.first.fetch("lines")
+    assert_equal [ "Geral" ], music.liturgical_seasons.pluck(:name)
+    assert_equal [ "Entrada" ], music.mass_parts.pluck(:name)
 
     visit repertoire_music_by_author_edit_path(music.author, music, step: 3)
     click_button "Unir ao próximo slide"
@@ -139,6 +139,6 @@ class Repertoire::SongWorkspaceFlowTest < ApplicationSystemTestCase
     assert_current_path repertoire_music_by_author_show_path(music.author, music)
     deck = music.slide_deck.reload
     assert_equal 2, deck.slide_sequence.size
-    assert_equal [["Texto manual", "Última linha"], ["Texto manual"]], deck.slide_sequence.map { |id| deck.slides_json.find { |slide| slide["id"] == id }["lines"] }
+    assert_equal [ [ "Texto manual", "Última linha" ], [ "Texto manual" ] ], deck.slide_sequence.map { |id| deck.slides_json.find { |slide| slide["id"] == id }["lines"] }
   end
 end
