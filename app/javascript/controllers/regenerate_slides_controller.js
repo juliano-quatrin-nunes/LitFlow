@@ -29,6 +29,7 @@ export default class RegenerateSlidesController extends Controller {
 
     if (response.ok) {
       const html = await response.text()
+      this.dispatch("regenerated", { detail: { source: contentRaw } })
       window.Turbo?.renderStreamMessage(html)
     }
   }

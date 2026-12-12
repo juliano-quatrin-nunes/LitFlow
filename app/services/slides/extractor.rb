@@ -28,7 +28,11 @@ module Slides
       counters = Hash.new(0)
 
       @content_json.map do |section|
+        lines = extract_lines(section)
         type = section["type"].to_s
+        if type == "verse" && lines.present? && lines.all? { |line| ResponsePairs.response?(line) }
+          type = "chorus"
+        end
         counters[type] += 1
         index = counters[type]
 
@@ -36,7 +40,7 @@ module Slides
           id: "#{type}_#{index}",
           type: type,
           label: DEFAULT_LABELS.fetch(type).call(index),
-          lines: extract_lines(section)
+          lines: lines
         }.with_indifferent_access
       end
     end

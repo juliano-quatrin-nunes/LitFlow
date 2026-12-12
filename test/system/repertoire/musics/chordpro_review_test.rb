@@ -22,7 +22,7 @@ class Repertoire::ChordproReviewTest < ApplicationSystemTestCase
     assert_field "repertoire_music_content_raw", with: "Am\nUm dia"
 
     click_button "Atualizar prévia"
-    assert_selector "[data-role=chordpro-preview] pre", text: "Am"
+    assert_selector "[data-role=chordpro-preview] [data-lyric=Am]"
     assert_field "repertoire_music_content_raw", with: "Am\nUm dia"
 
     click_button "Salvar e revisar slides"

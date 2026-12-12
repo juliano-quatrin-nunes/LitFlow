@@ -39,34 +39,40 @@
            data-active="<%= index.zero? %>"
            class="data-[active=false]:hidden flex flex-col gap-3">
 
-        <div class="grid grid-cols-1 md:grid-cols-[1fr,200px] gap-3">
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Rótulo</span>
-            <input type="text"
-                   value="<%= section[:label] %>"
-                   data-slide-section-editor-target="labelField"
-                   data-action="input->slide-section-editor#syncLabel input->slide-sections#serialize"
-                   class="border border-border rounded-md px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary/40">
-          </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Tipo</span>
-            <select data-slide-section-editor-target="typeField"
-                    data-action="change->slide-section-editor#syncType change->slide-sections#serialize">
-              <%= options_for_select(
-                    %w[intro verse chorus bridge outro label].map { |t| [ t.humanize, t ] },
-                    section[:type]
-                  ) %>
-            </select>
-          </label>
-        </div>
-
         <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium">Linhas</span>
-          <textarea data-slide-section-editor-target="linesField"
-                    data-action="input->slide-section-editor#refresh input->slide-sections#serialize"
-                    rows="<%= [ Array(section[:lines]).size, 4 ].max %>"
-                    class="font-mono text-sm border border-border rounded-md px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"><%= Array(section[:lines]).join("\n") %></textarea>
+          <span class="font-medium">Rótulo</span>
+          <input type="text"
+                 value="<%= section[:label] %>"
+                 data-slide-section-editor-target="labelField"
+                 data-action="input->slide-section-editor#syncLabel input->slide-sections#serialize"
+                 class="border border-border rounded-md px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary/40">
         </label>
+
+        <% blocks = Slides::Projection.blocks_for(section) %>
+        <% blocks.each_with_index do |block, block_index| %>
+          <fieldset data-slide-block class="grid gap-2">
+            <% if blocks.many? %><legend class="text-sm font-semibold">Trecho <%= block_index + 1 %></legend><% end %>
+            <label class="flex flex-col gap-1 text-sm">
+              <span class="font-medium">Tipo</span>
+              <select data-slide-section-editor-target="typeField"
+                      data-action="<%= 'change->slide-section-editor#syncType ' if block_index.zero? %>change->slide-sections#serialize"
+                      class="border border-border rounded-md px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary/40">
+                <%= options_for_select(
+                      %w[intro verse chorus bridge outro label].map { |type| [ type.humanize, type ] },
+                      block["type"]
+                    ) %>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              <span class="font-medium">Linhas</span>
+              <textarea data-slide-section-editor-target="linesField"
+                        data-action="input->slide-section-editor#refresh input->slide-sections#serialize"
+                        rows="<%= [ Array(block["lines"]).size, 4 ].max %>"
+                        class="font-mono text-sm border border-border rounded-md px-3 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"><%= Array(block["lines"]).join("
+") %></textarea>
+            </label>
+          </fieldset>
+        <% end %>
 
         <div data-slide-section-editor-target="hints" class="min-h-[1.5rem]"></div>
       </div>

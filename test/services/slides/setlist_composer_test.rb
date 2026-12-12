@@ -30,9 +30,9 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
     assert_equal 3, non_blanks.size, "expected one non-blank slide per item"
     assert_equal "blank", slides.first["type"], "deck must start with a blank"
     assert_equal "blank", slides.last["type"], "deck must end with a blank"
-    assert_equal [ "linha 1" ], non_blanks[0]["lines"]
-    assert_equal [ "linha 2" ], non_blanks[1]["lines"]
-    assert_equal [ "linha 3" ], non_blanks[2]["lines"]
+    assert_equal [ "LINHA 1" ], non_blanks[0]["lines"].pluck("text")
+    assert_equal [ "LINHA 2" ], non_blanks[1]["lines"].pluck("text")
+    assert_equal [ "LINHA 3" ], non_blanks[2]["lines"].pluck("text")
   end
 
   test "1-item setlist emits exactly 2 blank slides bracketing the single item" do
@@ -100,7 +100,8 @@ class Slides::SetlistComposerTest < ActiveSupport::TestCase
 
     assert_equal 1, non_blanks.size
     assert_equal "chorus", non_blanks.first["type"]
-    assert_equal [ "custom!" ], non_blanks.first["lines"]
+    assert_equal [ "CUSTOM!" ], non_blanks.first["lines"].pluck("text")
+    assert non_blanks.first["lines"].first.fetch("bold")
   end
 
   test "empty setlist produces a single blank slide (deck-start blank, no items to follow)" do

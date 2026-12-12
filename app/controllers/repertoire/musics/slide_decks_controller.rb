@@ -1,5 +1,14 @@
 class Repertoire::Musics::SlideDecksController < ApplicationController
-  before_action :set_music
+  before_action :set_music, except: :projection
+
+  def projection
+    style = %i[bold italic color size]
+    formatted_lines = [ [ :line, runs: [ [ :text, *style ] ] ] ]
+    fields = { lines: [], style: style, styled_lines: formatted_lines }
+    draft = params.permit(sequence: [], sections: [ [ :id, :label, :type, fields.merge(blocks: [ [ :type, fields ] ]) ] ])
+    sections = Array(draft[:sections]).map(&:to_h).select { |section| section["id"].present? }
+    render json: Slides::Projection.workspace(sections, Array(draft[:sequence]))
+  end
 
   def create
     preview_music = @music.dup

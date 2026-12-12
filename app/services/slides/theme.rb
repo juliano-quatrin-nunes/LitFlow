@@ -1,13 +1,16 @@
 module Slides
   module Theme
-    VERSION = "v1.2"
+    VERSION = "v1.4"
 
     module V1
       ASPECT = [ 10.0, 7.5 ].freeze
       BG_COLOR = "#000000"
       TEXT_COLOR = "#FFFFFF"
+      GOLD_COLOR = "#F3B94C"
       FONT_FAMILY = "Calibri"
       FONT_SIZE = 42
+      FONT_SIZES = (24..60).step(2).to_a.freeze
+      LINE_HEIGHT = 1.1
       H_ALIGN = :center
       V_ALIGN = :middle
       MARGINS = 0.05
@@ -21,9 +24,12 @@ module Slides
           "aspect" => ASPECT,
           "bg" => BG_COLOR,
           "text" => TEXT_COLOR,
+          "palette" => { "Branco" => TEXT_COLOR, "Dourado" => GOLD_COLOR },
           "font" => FONT_FAMILY,
           "size" => FONT_SIZE,
           "max_chars" => MAX_CHARS_PER_LINE,
+          "max_visual_lines" => MAX_VISUAL_LINES,
+          "line_height" => LINE_HEIGHT,
           "h_align" => H_ALIGN.to_s,
           "v_align" => V_ALIGN.to_s,
           "margins" => MARGINS,

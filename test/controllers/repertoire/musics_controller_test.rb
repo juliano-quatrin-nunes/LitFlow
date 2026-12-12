@@ -51,8 +51,21 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "textarea[name='repertoire_music[content_raw]']", text: /\[Cº\]Um dia \[G\/B\]eu saí/
-    assert_select "[data-role=chordpro-preview] pre", text: /Um dia eu saí/
+    assert_select "[data-role=chordpro-preview] [data-lyric='Um']", text: /CºUm/
+    assert_select "[data-role=chordpro-preview] [data-lyric='eu']", text: /G\/Beu/
     assert_equal 0, Repertoire::Music.where(title: "Draft").count
+  end
+
+  test "review keeps a terminal chord above the end of its lyric" do
+    sign_in_as users(:user)
+    post preview_repertoire_musics_url, params: {
+      pasted_chart: "[A]Christe eleison[G]",
+      repertoire_music: { title: "Kyrie", original_key: "D" }
+    }
+
+    assert_response :success
+    assert_select "[data-role=chordpro-preview] [data-lyric='Christe'] .text-accent-foreground", text: "A"
+    assert_select "[data-role=chordpro-preview] [data-lyric='eleison'] .text-accent-foreground", text: "G"
   end
 
   test "review exposes a treat-as-lyrics action and saving preserves the correction" do
@@ -287,7 +300,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get new_repertoire_music_url
 
     assert_response :success
-    assert_select ".stepper__item", count: 3
+    assert_select "nav[aria-label='Etapas da música'] button", count: 3
     assert_match "slides", response.body
   end
 
@@ -356,7 +369,7 @@ class Repertoire::MusicsControllerTest < ActionDispatch::IntegrationTest
     get repertoire_music_by_author_edit_url(music.author, music)
 
     assert_response :success
-    assert_select "[data-role=cifra-changed-banner]", false
+    assert_select "[data-role=cifra-changed-banner][hidden]"
   end
 
   test "Music update with changed content_raw does not overwrite slides_json or slide_sequence" do

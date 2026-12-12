@@ -11,6 +11,7 @@ export default class extends Controller {
       lines[lineNumber] = original
       this.sourceTarget.value = lines.join("\n")
       event.currentTarget.closest("[data-role=import-warning]").remove()
+      this.sourceTarget.dispatchEvent(new Event("input", { bubbles: true }))
     }
   }
 }

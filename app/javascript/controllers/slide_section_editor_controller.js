@@ -12,7 +12,7 @@ export default class SlideSectionEditorController extends Controller {
     if (!this.hasLinesFieldTarget || !this.hasHintsTarget) return
     if (!this.maxCharsValue) return
 
-    const lines = this.linesFieldTarget.value.split('\n')
+    const lines = this.linesFieldTargets.flatMap(field => field.value.split('\n'))
     const overflowing = []
     lines.forEach((line, idx) => {
       if (line.length > this.maxCharsValue) overflowing.push(idx + 1)

@@ -6,6 +6,7 @@ pin "turbo_confirm", to: "turbo_confirm.js"
 pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "@hotwired--stimulus.js" # @3.2.2
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
+pin "slide_text"
 pin_all_from "app/javascript/controllers", under: "controllers"
 pin "@floating-ui/dom", to: "@floating-ui--dom.js" # @1.7.6
 pin "stimulus-use" # @0.52.3

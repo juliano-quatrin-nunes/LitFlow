@@ -6,30 +6,21 @@ module Slides
     def self.call(sections, sequence)
       by_id = sections.index_by { |section| section.fetch("id") }
       sequence.each_cons(2).uniq.filter_map do |left, right|
-        first = by_id.dig(left, "lines")
-        second = by_id.dig(right, "lines")
-        next unless Array(first).first.to_s.match?(INVOCATION)
-        next unless Array(second).join(" ").match?(RESPONSE)
+        first, second = by_id.values_at(left, right)
+        next unless first && second && !first.key?("blocks") && !second.key?("blocks")
+        next unless Array(first["lines"]).first.to_s.match?(INVOCATION)
+        next unless response?(Array(second["lines"]).join(" "))
 
-        lines = first + second
-        next unless Paginator.call(lines).one?
+        section = Projection.merge(first, second)
+        pages = Projection.pages_for(section)
+        next unless pages.one?
 
-        { ids: [ left, right ], lines: [ first, second ], preview: projection_lines(lines) }
+        { ids: [ left, right ], pages: pages, section: section }
       end
     end
 
-    # Match the strict word boundary and uppercase theme used by render_pptx.py.
-    def self.projection_lines(lines)
-      lines.flat_map do |line|
-        line.upcase.split.each_with_object([ +"" ]) do |word, rows|
-          if rows.last.present? && rows.last.size + 1 + word.size >= Theme::V1::MAX_CHARS_PER_LINE
-            rows << word
-          else
-            rows.last << " " unless rows.last.empty?
-            rows.last << word
-          end
-        end
-      end
+    def self.response?(line)
+      line.match?(RESPONSE)
     end
   end
 end
